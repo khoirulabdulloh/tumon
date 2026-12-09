@@ -7,6 +7,9 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Added a monthly Dependabot config for GitHub Actions; repository security settings (secret scanning, private vulnerability reporting, release tag protection) were switched on.
+
 ### Verified
 - `v0.8.0` published as a normal GitHub release (2026-12-09, on the maintainer's instruction), tag on the merge
   commit of the release pull request, with the installer, Qt's source and the three FFmpeg source attachments; all
