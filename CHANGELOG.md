@@ -7,6 +7,11 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Workflow *Phone APK for a release*: run by hand with a tag, it builds the phone app and attaches
+  `tumon-phone-X.Y.Z-test.apk` to that tag's draft release (made from the release notes if missing). It never
+  publishes and never changes a published release. See [releasing](docs/releasing.md#phone-app-apk).
+
 ## [0.9.0] - 2026-12-09
 
 Your Android phone as a camera, over Wi-Fi or USB (test build of the phone app). Installer: `Tumon-Setup-0.9.0.exe`
