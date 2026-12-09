@@ -27,8 +27,9 @@ Spoken position hints and the new repository address. Installer: `Tumon-Setup-0.
   request is merged; no force pushes, no deletion). Merged branches are deleted automatically.
 
 ### Verified
-- The 0.8.0 build has no warnings, all 15 tests pass, and the installer `Tumon-Setup-0.8.0.exe` compiles. It has
-  **not yet been installed** over 0.7.1 on the build PC; that and the clean-PC check are still to do.
+- The 0.8.0 build has no warnings, all 15 tests pass, and the installer `Tumon-Setup-0.8.0.exe` compiles.
+- The 0.8.0 installer was installed over 0.7.1 on the build PC (the 22 compared program files match the build);
+  the maintainer reported that it works well. The clean-PC check is still to do.
 - `v0.7.1` published as a normal GitHub release (2026-11-30, on the maintainer's instruction), tag on the merge
   commit, with the installer, Qt's source and the three FFmpeg source attachments; all five asset digests equal the
   local files, and GitHub's "latest release" names `v0.7.1`.
