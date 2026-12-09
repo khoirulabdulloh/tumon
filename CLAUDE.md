@@ -38,8 +38,8 @@ Key facts that are easy to miss:
   the user moved to Qt after trying a prototype, replacing the Win32 app of 0.1.0 to 0.3.0; get Qt with
   `packaging/qt/get-qt.ps1`), the feeder engine is `cpp/src/feeder` (shared with the
   console tool), the installer is Inno Setup (`packaging/windows/installer.iss`; compiled; install, upgrade and uninstall
-  verified on the author's PC, unsigned). **v0.1.0 to v0.3.0 are GitHub pre-releases; v0.4.0, v0.5.0, v0.5.1, v0.6.0, v0.7.0 and v0.7.1 are normal releases** (2026-11-28
-  to 2026-11-30, each with the maintainer's explicit approval; every later release needs their approval again). The published 0.7.1
+  verified on the author's PC, unsigned). **v0.1.0 to v0.3.0 are GitHub pre-releases; v0.4.0, v0.5.0, v0.5.1, v0.6.0, v0.7.0, v0.7.1 and v0.8.0 are normal releases** (2026-11-28
+  to 2026-12-09, each with the maintainer's explicit approval; every later release needs their approval again). The published 0.8.0
   installer is the file that was installed on the build PC; releases must attach the source of Qt and FFmpeg
   ([releasing](docs/releasing.md)). CI
   (`.github/workflows/ci.yml`) builds on Windows (Qt and FFmpeg included) and runs the CTest tests (fifteen with `TUMON_AI_DIR`, among them `pip`, `mnemonics`, `effects`, `framing`, `face_finder`, `background` and `segmenter`). Built: camera source DLL, tools, app,
@@ -66,7 +66,7 @@ Key facts that are easy to miss:
   folder with `ORT_DISABLE_TELEMETRY=1` (its official builds send telemetry). Never send an unprocessed picture when
   a background is chosen. See ADR 0006. The mask is refined with a guided filter; *Remove my background* (Presentation
   tab) draws only the person. The maintainer reported blur, edges and the cut-out as good with a real camera.
-- **Position hints (in 0.8.0, prepared; published only on the maintainer's go-ahead):** `cpp/src/feeder/framing.*` (pure advice and when to say it) and
+- **Position hints (released in 0.8.0):** `cpp/src/feeder/framing.*` (pure advice and when to say it) and
   `face_finder.*` (the Windows face detector). The maintainer reported that they work well with a real camera. ADR 0007
   stays Proposed until directions and thresholds are confirmed one by one and it is known whether screen readers speak
   them while TeamTalk has the focus.
