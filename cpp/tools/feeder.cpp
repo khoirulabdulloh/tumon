@@ -13,6 +13,8 @@
 //   tumon_feeder.exe --phone HOST[:PORT]            the Tumon phone app; the six-digit code shown on the phone
 //                                                   from the environment variable TUMON_PHONE_CODE; with
 //                                                   TUMON_PHONE_PIN only the phone with that certificate
+//   tumon_feeder.exe --phone-usb                    the same over a USB cable: runs adb forward first (needs
+//                                                   adb and USB debugging on the phone)
 //   options: --width W --height H --fps F           preferred picture (default 1280x720 at 30)
 //            --seconds N                            stop after N seconds
 //            --always                               keep the camera on even when nobody uses Tumon Camera
@@ -32,6 +34,7 @@
 #include "../src/feeder/phone_finder.h"
 #include "../src/feeder/phone_protocol.h"
 #include "../src/feeder/phone_source.h"
+#include "../src/feeder/phone_usb.h"
 #include "../src/feeder/rtsp_url.h"
 #include "../src/feeder/screen_capture.h"
 
@@ -104,6 +107,18 @@ int wmain(int argc, wchar_t** argv) {
         else if (a == L"--window") windowTitle = next();
         else if (a == L"--rtsp") address = next();
         else if (a == L"--phone") phone = next();
+        else if (a == L"--phone-usb") {
+            const tumon::UsbForward forward = tumon::ForwardPhoneOverUsb();
+            if (!forward.adbFound) {
+                wprintf(L"adb not found. Install Android's platform tools or put adb.exe on PATH.\n");
+                return 1;
+            }
+            if (forward.outcome != tumon::AdbOutcome::Ok) {
+                wprintf(L"adb forward failed: %hs\n", forward.output.c_str());
+                return 1;
+            }
+            phone.assign(forward.address.begin(), forward.address.end());
+        }
         else if (a == L"--inset") options.insetCamera = next();
         else if (a == L"--width") options.width = static_cast<UINT32>(_wtoi(next()));
         else if (a == L"--height") options.height = static_cast<UINT32>(_wtoi(next()));
@@ -123,7 +138,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (!list && options.camera.empty() && index < 0 && screen < 0 && windowTitle.empty() && address.empty() &&
         phone.empty()) {
-        wprintf(L"Usage: tumon_feeder.exe --list | --device NAME | --index N | --screen N | --window TITLE | --rtsp ADDRESS | --phone HOST[:PORT] | --find-phones  [--width W --height H --fps F --seconds N --always]\n");
+        wprintf(L"Usage: tumon_feeder.exe --list | --device NAME | --index N | --screen N | --window TITLE | --rtsp ADDRESS | --phone HOST[:PORT] | --phone-usb | --find-phones  [--width W --height H --fps F --seconds N --always]\n");
         return 64;
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)) || FAILED(MFStartup(MF_VERSION))) {

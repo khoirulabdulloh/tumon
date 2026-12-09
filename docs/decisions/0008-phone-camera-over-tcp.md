@@ -66,7 +66,8 @@ Android APIs; a Rust core would add JNI and the NDK without taking work away.
    Keystore certificate, which Tumon remembers after the first right code and checks before sending the code
    (trust on first use, the maintainer's choice on 2026-12-09). Only the laptop remembers the phone: the phone keeps
    asking for the code, which stands in for remembering the laptop. Fingerprint comparison or a PAKE can come later.
-3. USB: tethering guide, then `adb forward` as an option.
+3. USB: tethering guide, then `adb forward` as an option. Built as: *Connect over USB* runs the user's own adb
+   (not bundled) and connects to 127.0.0.1.
 4. Tumon controls the phone: front or back camera, torch, focus; warnings for low battery and heat.
 5. Release the APK (GitHub first, then F-Droid or Google Play). iPhone stays a stretch goal.
 

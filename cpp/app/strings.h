@@ -173,6 +173,14 @@ struct Strings {
     const wchar_t* phoneForget;
     const wchar_t* phonePaired;
     const wchar_t* statusPhoneCertChanged;
+    const wchar_t* phoneUsb;
+    const wchar_t* phoneUsbWorking;
+    const wchar_t* phoneUsbOk;
+    const wchar_t* phoneUsbNoAdb;
+    const wchar_t* phoneUsbNoPhone;
+    const wchar_t* phoneUsbNotAllowed;
+    const wchar_t* phoneUsbMany;
+    const wchar_t* phoneUsbFailed;
 };
 
 inline const Strings kEnglish = {
@@ -363,6 +371,16 @@ inline const Strings kEnglish = {
     L"after reinstalling the phone app, forget the paired phone.",
     L"This is not the phone Tumon paired with (or its app was reinstalled), so Tumon did not connect. If it is your "
     L"phone, open Phone camera settings, press Forget the paired phone, then OK.",
+    L"Connect over &USB",
+    L"Setting up the USB connection...",
+    L"USB is ready: the address is now 127.0.0.1. Press Start in the Tumon app on the phone, then OK here.",
+    L"Tumon could not find adb. Install Android's platform tools (adb), then try again; or type the phone's address "
+    L"to use Wi-Fi.",
+    L"No phone found on USB. Connect the cable and turn on USB debugging in the phone's developer options.",
+    L"The phone has not allowed this computer yet. Unlock the phone, tap Allow on the USB debugging question, then "
+    L"try again.",
+    L"More than one phone is connected over USB. Leave only the one to use connected, then try again.",
+    L"The USB connection could not be set up. Check the cable and USB debugging, then try again.",
 };
 
 inline const Strings kIndonesian = {
@@ -553,6 +571,15 @@ inline const Strings kIndonesian = {
     L"atau setelah aplikasi HP dipasang ulang, lupakan HP yang dipasangkan.",
     L"Ini bukan HP yang dipasangkan dengan Tumon (atau aplikasinya dipasang ulang), jadi Tumon tidak tersambung. Bila "
     L"ini HP Anda, buka Pengaturan kamera HP, tekan Lupakan HP yang dipasangkan, lalu OK.",
+    L"Sambung lewat &USB",
+    L"Menyiapkan sambungan USB...",
+    L"USB siap: alamatnya sekarang 127.0.0.1. Tekan Mulai di aplikasi Tumon di HP, lalu OK di sini.",
+    L"Tumon tidak menemukan adb. Pasang platform tools Android (adb), lalu coba lagi; atau ketik alamat HP untuk "
+    L"memakai Wi-Fi.",
+    L"Tidak ada HP di USB. Sambungkan kabelnya dan nyalakan debugging USB di opsi pengembang HP.",
+    L"HP belum mengizinkan komputer ini. Buka kunci HP, ketuk Izinkan pada pertanyaan debugging USB, lalu coba lagi.",
+    L"Lebih dari satu HP tersambung lewat USB. Sambungkan hanya HP yang akan dipakai, lalu coba lagi.",
+    L"Sambungan USB tidak bisa disiapkan. Periksa kabel dan debugging USB, lalu coba lagi.",
 };
 
 }  // namespace tumon

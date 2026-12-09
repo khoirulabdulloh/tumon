@@ -88,4 +88,8 @@ private:
     bool started_ = false;
 };
 
+// What `adb forward` said (USB, docs/phone-protocol.md): its exit code and everything it printed.
+enum class AdbOutcome { Ok, NoPhone, NotAllowed, ManyPhones, Failed };
+AdbOutcome ClassifyAdbForward(int exitCode, const std::string& output);
+
 }  // namespace tumon

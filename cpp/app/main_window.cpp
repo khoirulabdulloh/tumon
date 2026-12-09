@@ -38,6 +38,7 @@
 #include "../src/feeder/phone_finder.h"
 #include "../src/feeder/phone_protocol.h"
 #include "../src/feeder/phone_source.h"
+#include "../src/feeder/phone_usb.h"
 #include "../src/feeder/pip.h"
 #include "../src/feeder/rtsp_source.h"
 #include "../src/feeder/rtsp_url.h"
@@ -1256,7 +1257,14 @@ bool MainWindow::EditPhoneCamera() {
     // Phones that announce themselves on the network: choosing one fills in the address.
     auto* find = new QPushButton(T(t.phoneFind));
     find->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-    layout->addWidget(find);
+    // Over a USB cable: adb forwards the phone's port to this PC (needs USB debugging on the phone).
+    auto* usb = new QPushButton(T(t.phoneUsb));
+    usb->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    auto* ways = new QHBoxLayout;
+    ways->addWidget(find);
+    ways->addWidget(usb);
+    ways->addStretch(1);
+    layout->addLayout(ways);
     auto* foundLabel = new QLabel(T(t.phoneFoundLabel));
     auto* found = new QListWidget;
     found->setAccessibleName(Plain(t.phoneFoundLabel));
@@ -1302,6 +1310,27 @@ bool MainWindow::EditPhoneCamera() {
                 say(text);
                 found->setCurrentRow(0);
                 found->setFocus();
+            }, Qt::QueuedConnection);
+        }).detach();
+    });
+    connect(usb, &QPushButton::clicked, &dialog, [=, &t] {
+        usb->setEnabled(false);
+        say(t.phoneUsbWorking);
+        std::thread([=, &t] {
+            const UsbForward forward = ForwardPhoneOverUsb();
+            QMetaObject::invokeMethod(qApp, [=, &t] {
+                if (!alive) return;
+                usb->setEnabled(true);
+                if (!forward.adbFound) return say(t.phoneUsbNoAdb);
+                switch (forward.outcome) {
+                    case AdbOutcome::Ok:
+                        address->setText(QString::fromStdString(forward.address));
+                        return say(t.phoneUsbOk);
+                    case AdbOutcome::NoPhone: return say(t.phoneUsbNoPhone);
+                    case AdbOutcome::NotAllowed: return say(t.phoneUsbNotAllowed);
+                    case AdbOutcome::ManyPhones: return say(t.phoneUsbMany);
+                    case AdbOutcome::Failed: return say(t.phoneUsbFailed);
+                }
             }, Qt::QueuedConnection);
         }).detach();
     });
