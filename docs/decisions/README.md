@@ -12,6 +12,7 @@ never deleted; a changed decision gets a new record that supersedes the old one.
 | [0005](0005-qt-widgets-app.md) | Build the app with Qt Widgets (C++) | Accepted |
 | [0006](0006-onnx-runtime-for-segmentation.md) | Run person segmentation with a bundled ONNX Runtime | Accepted |
 | [0007](0007-spoken-framing-hints.md) | Spoken hints about the face's position, with the Windows face detector | Proposed |
+| [0008](0008-phone-camera-over-tcp.md) | Phone camera: a Kotlin Android app sending H.264 over TCP, the same path for Wi-Fi and USB | Proposed |
 
 ## Template
 
