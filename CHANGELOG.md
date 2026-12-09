@@ -7,6 +7,11 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-09
+
+Spoken position hints and the new repository address. Installer: `Tumon-Setup-0.8.0.exe` (not code-signed). See
+[the release notes](docs/release-notes/v0.8.0.md).
+
 ### Added
 - **Position hints** (the maintainer reported that they work well with a real camera; not yet checked while TeamTalk
   has the focus): *Check my position* on the *Video* tab says where to move so
@@ -22,6 +27,9 @@ All notable changes to Tumon are listed here. The format follows
   request is merged; no force pushes, no deletion). Merged branches are deleted automatically.
 
 ### Verified
+- The 0.8.0 build has no warnings, all 15 tests pass, and the installer `Tumon-Setup-0.8.0.exe` compiles.
+- The 0.8.0 installer was installed over 0.7.1 on the build PC (the 22 compared program files match the build);
+  the maintainer reported that it works well. The clean-PC check is still to do.
 - `v0.7.1` published as a normal GitHub release (2026-11-30, on the maintainer's instruction), tag on the merge
   commit, with the installer, Qt's source and the three FFmpeg source attachments; all five asset digests equal the
   local files, and GitHub's "latest release" names `v0.7.1`.
@@ -448,7 +456,8 @@ it was built, including findings that were later corrected.
   `TeamTalk5.dll` (with the caveat that they do not prove camera-path support), and a "YUY2 first, modest
   resolution" working assumption.
 
-[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.5.1...v0.6.0

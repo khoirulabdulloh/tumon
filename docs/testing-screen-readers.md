@@ -53,7 +53,7 @@ Each should be spoken **without moving focus**.
 | Press Stop | "Stopped. Press Start..." |
 | Press Esc, then start and stop from the notification area menu | Menu items by name; note whether a status is spoken |
 
-### Position hints (not yet released)
+### Position hints (from 0.8.0)
 
 With your camera chosen and *Start* pressed, on the *Video* tab:
 

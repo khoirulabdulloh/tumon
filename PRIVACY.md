@@ -1,6 +1,6 @@
 # Privacy
 
-*For Tumon 0.7.1, which sends nothing off the PC by itself (it can connect to a network camera you set up, and can check for updates if
+*For Tumon 0.8.0, which sends nothing off the PC by itself (it can connect to a network camera you set up, and can check for updates if
 you turn that on, both below). This page is updated before any version that
 sends data anywhere.*
 
@@ -21,7 +21,7 @@ sends data anywhere.*
   Microsoft's ONNX Runtime, which is installed with Tumon and loaded only when a background effect is chosen. No
   picture or result leaves the PC. The runtime's own telemetry, which its official builds have on, is switched off
   by Tumon before the runtime starts. A picture you choose as background is only read from your disk.
-- **Position hints (not yet released).** When you ask where your face is, Tumon gives the picture to the face
+- **Position hints (from 0.8.0).** When you ask where your face is, Tumon gives the picture to the face
   detector that is part of Windows, on your PC. It finds that there is a face and where, not whose. Nothing about it
   is saved or sent by Tumon. *Check my position* turns the camera on for a moment if you have pressed *Start* and it
   was off.
