@@ -8,6 +8,8 @@ All notable changes to Tumon are listed here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Proposed [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md) for the planned phone camera: a Kotlin
+  Android app sending H.264 over TCP, the same path for Wi-Fi and USB. Nothing is built yet.
 - Added a monthly Dependabot config for GitHub Actions; repository security settings (secret scanning, private vulnerability reporting, release tag protection) were switched on.
 
 ### Verified

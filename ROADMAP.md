@@ -98,7 +98,8 @@ cameras but not pure DirectShow filters, and a listed camera must **start** with
 
 - [ ] Android app streaming over Wi-Fi, discovery on the local network.
 - [ ] USB connection through adb port forwarding.
-- [ ] Protocol decision recorded as an ADR (H.264 vs MJPEG, latency target, encryption).
+- [ ] Protocol decision recorded as an ADR (H.264 vs MJPEG, latency target, encryption): proposed in
+  [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md), waiting for the maintainer's acceptance.
 - [ ] iPhone app (stretch).
 
 ## Milestone 4: polish and release (planned)
