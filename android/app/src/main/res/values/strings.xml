@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English. Every string is also in values-in/strings.xml (Bahasa Indonesia). -->
+<resources>
+    <string name="app_name">Tumon Camera</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="status_stopped">Stopped. Press Start, then choose Phone camera in Tumon on your laptop.</string>
+    <string name="status_waiting">Started. Waiting for Tumon on the laptop. The camera turns on when it connects.</string>
+    <string name="status_sending">Connected to the laptop %1$s. The camera is on.</string>
+    <string name="status_problem">Stopped because of a problem: %1$s</string>
+    <string name="status_no_permission">Tumon needs the camera permission to send your camera. Press Start to be asked again.</string>
+    <string name="problem_port">port %1$d is in use by another app</string>
+    <string name="heading_laptop">Type this into Tumon on the laptop</string>
+    <string name="address_label">Address of this phone:</string>
+    <string name="address_line">%1$s (port %2$d)</string>
+    <string name="address_none">No network. Connect to Wi-Fi, or turn on USB tethering.</string>
+    <string name="code_label">Pairing code:</string>
+    <string name="code_spoken">Pairing code: %1$s</string>
+    <string name="new_code">New code</string>
+    <string name="code_changed">New pairing code: %1$s. Type it into Tumon on the laptop.</string>
+    <string name="heading_camera">Camera</string>
+    <string name="camera_back">Back camera</string>
+    <string name="camera_front">Front camera</string>
+    <string name="camera_next_time">The other camera is used from the next connection. Press Stop and Start to change now.</string>
+    <string name="heading_usb">Over a USB cable</string>
+    <string name="usb_help">Turn on USB tethering in the phone\'s settings and type the address shown above. Or, with USB debugging on, run adb forward tcp:47810 tcp:47810 on the laptop and type 127.0.0.1 in Tumon.</string>
+    <string name="privacy_note">Video goes only to a laptop that types the code, and only while Start is on. It goes straight to the laptop, never to a server. This version does not encrypt the video: use it on a network you trust.</string>
+    <string name="notification_channel">Sending the camera</string>
+    <string name="notification_waiting">Waiting for Tumon on the laptop</string>
+    <string name="notification_sending">Camera is on: sending to %1$s</string>
+</resources>

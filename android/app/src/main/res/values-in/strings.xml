@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bahasa Indonesia. Every string is also in values/strings.xml (English). -->
+<resources>
+    <string name="app_name">Tumon Camera</string>
+    <string name="start">Mulai</string>
+    <string name="stop">Hentikan</string>
+    <string name="status_stopped">Berhenti. Tekan Mulai, lalu pilih Kamera HP di Tumon di laptop Anda.</string>
+    <string name="status_waiting">Sudah dimulai. Menunggu Tumon di laptop. Kamera menyala saat laptop tersambung.</string>
+    <string name="status_sending">Tersambung ke laptop %1$s. Kamera menyala.</string>
+    <string name="status_problem">Berhenti karena ada masalah: %1$s</string>
+    <string name="status_no_permission">Tumon butuh izin kamera untuk mengirim kamera Anda. Tekan Mulai agar ditanya lagi.</string>
+    <string name="problem_port">port %1$d sedang dipakai aplikasi lain</string>
+    <string name="heading_laptop">Ketik ini di Tumon di laptop</string>
+    <string name="address_label">Alamat HP ini:</string>
+    <string name="address_line">%1$s (port %2$d)</string>
+    <string name="address_none">Tidak ada jaringan. Sambungkan ke Wi-Fi, atau nyalakan tethering USB.</string>
+    <string name="code_label">Kode pasangan:</string>
+    <string name="code_spoken">Kode pasangan: %1$s</string>
+    <string name="new_code">Kode baru</string>
+    <string name="code_changed">Kode pasangan baru: %1$s. Ketik di Tumon di laptop.</string>
+    <string name="heading_camera">Kamera</string>
+    <string name="camera_back">Kamera belakang</string>
+    <string name="camera_front">Kamera depan</string>
+    <string name="camera_next_time">Kamera lain dipakai mulai sambungan berikutnya. Tekan Hentikan lalu Mulai untuk menggantinya sekarang.</string>
+    <string name="heading_usb">Lewat kabel USB</string>
+    <string name="usb_help">Nyalakan tethering USB di pengaturan HP lalu ketik alamat di atas. Atau, dengan USB debugging menyala, jalankan adb forward tcp:47810 tcp:47810 di laptop lalu ketik 127.0.0.1 di Tumon.</string>
+    <string name="privacy_note">Video hanya dikirim ke laptop yang mengetik kodenya, dan hanya selama Mulai menyala. Video langsung ke laptop, tidak pernah ke server. Versi ini belum mengenkripsi video: pakai di jaringan yang Anda percaya.</string>
+    <string name="notification_channel">Mengirim kamera</string>
+    <string name="notification_waiting">Menunggu Tumon di laptop</string>
+    <string name="notification_sending">Kamera menyala: mengirim ke %1$s</string>
+</resources>

@@ -34,7 +34,7 @@ sends data anywhere.*
   your network to the address you typed and receives that camera's video. Nothing goes to a server of ours. The
   address and user name are stored in your Windows user's registry and the password is stored there encrypted with
   Windows data protection. Plain RTSP is not encrypted on the network.
-- **Phone camera (laptop side in the next release; the phone app is planned).** Only if you choose it and press
+- **Phone camera (from the next release, with the Tumon phone app for Android; not yet tried on a real phone).** Only if you choose it and press
   *Start*, Tumon connects to the phone address you typed and receives the phone's camera video. Nothing goes to a
   server of ours. The address is stored in your Windows user's registry and the pairing code is stored there
   encrypted with Windows data protection. Version 1 is not encrypted on the network.

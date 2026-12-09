@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The system's own look, light; values-night/themes.xml gives the dark one. No custom colours, so system
+     high-contrast text and colour inversion apply. -->
+<resources>
+    <style name="Theme.Tumon" parent="@android:style/Theme.DeviceDefault.Light" />
+</resources>

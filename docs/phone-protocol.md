@@ -4,7 +4,7 @@ How the Tumon phone app and Tumon on the laptop talk ([ADR 0008](decisions/0008-
 laptop side is `cpp/src/feeder/phone_protocol.*` (wire format, unit-tested) and `cpp/src/feeder/phone_source.*`
 (connection and decoding). `tools/phone_test_server.py` is a pretend phone for tests without a phone.
 
-**Status:** the laptop side exists; the Android app is being written (*planned* until it is released). Version 1 is
+**Status:** both sides exist (Tumon: `phone_source.*`; phone: `android/`), built and tested in CI, not yet tried together on a real phone or released. Version 1 is
 **not encrypted**: pairing with TLS is phase 2 of the ADR. Use it only on a network you trust, or over USB.
 
 ## Connection

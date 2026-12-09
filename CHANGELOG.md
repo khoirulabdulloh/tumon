@@ -8,8 +8,14 @@ All notable changes to Tumon are listed here. The format follows
 ## [Unreleased]
 
 ### Added
-- **Phone camera, laptop side** (ADR 0008, phase 1; the Android app is not written yet, so this cannot be used with
-  a real phone): a *Phone camera (Tumon app)* source with *Phone camera settings...* for the phone's address and its
+- **Tumon phone app for Android, first version** (`android/`, ADR 0008 phase 1; built and unit-tested in CI, not yet
+  tried on a real phone, not released): Start/Stop, the phone's address and a six-digit pairing code (three wrong
+  codes lock it for 30 seconds), front or back camera, hardware H.264 at 1280x720, 30 per second, low latency; the
+  camera is on only while a laptop that gave the code is connected. Kotlin with the Android framework only. Built for
+  TalkBack (spoken names, headings, live status, code read digit by digit, vibrations), English and Bahasa Indonesia.
+  CI job `android` builds the debug APK, runs the unit tests and lint, and keeps the APK as an artifact.
+- **Phone camera, laptop side** (ADR 0008, phase 1; for the phone app above, not yet tried together with a real
+  phone): a *Phone camera (Tumon app)* source with *Phone camera settings...* for the phone's address and its
   six-digit code (stored encrypted, like the network camera password). `PhoneSource` connects over TCP, checks the
   code and decodes H.264 with the FFmpeg already used for network cameras (the fitting code is now shared in
   `ffmpeg_yuy2.*`). Effects, background, position hints and presentation mode work as for a network camera. A wrong
