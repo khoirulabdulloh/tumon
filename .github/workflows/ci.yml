@@ -11,11 +11,11 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # FFmpeg (LGPL) for network cameras, from the pinned recipe. Cached because building it takes several minutes.
       - name: Cache FFmpeg
         id: ffmpeg
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: C:\ffmpeg-tumon\installed
           key: ffmpeg-${{ hashFiles('packaging/ffmpeg/**') }}
@@ -35,7 +35,7 @@ jobs:
       # Qt (LGPL) for the app: the official qtbase archive, pinned and checked by get-qt.ps1.
       - name: Cache Qt
         id: qt
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: C:\qt-tumon
           key: qt-${{ hashFiles('packaging/qt/get-qt.ps1') }}
@@ -45,7 +45,7 @@ jobs:
       # ONNX Runtime (MIT) and the segmentation model for background effects, pinned and checked by get-ai.ps1.
       - name: Cache ONNX Runtime and the model
         id: ai
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             C:\ai-tumon\bin
@@ -70,7 +70,7 @@ jobs:
   repo-structure:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Required project files exist
         run: |
           for f in README.md CLAUDE.md AGENTS.md CHANGELOG.md ROADMAP.md CONTRIBUTING.md SECURITY.md \
