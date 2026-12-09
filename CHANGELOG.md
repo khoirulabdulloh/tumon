@@ -7,6 +7,14 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Tumon phone app for Android, first version** (`android/`, ADR 0008 phase 1; built and unit-tested in CI, not yet
+  tried on a real phone, not released): Start/Stop, the phone's address and a six-digit pairing code (three wrong
+  codes lock it for 30 seconds), front or back camera, hardware H.264 at 1280x720, 30 per second, low latency; the
+  camera is on only while a laptop that gave the code is connected. Kotlin with the Android framework only. Built for
+  TalkBack (spoken names, headings, live status, code read digit by digit, vibrations), English and Bahasa Indonesia.
+  CI job `android` builds the debug APK, runs the unit tests and lint, and keeps the APK as an artifact.
+
 ### Changed
 - Proposed [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md) for the planned phone camera: a Kotlin
   Android app sending H.264 over TCP, the same path for Wi-Fi and USB. Nothing is built yet.

@@ -28,9 +28,12 @@ Android APIs; a Rust core would add JNI and the NDK without taking work away.
 
 ## Decision
 
-- **Phone app:** Kotlin, CameraX for the camera, MediaCodec for hardware H.264 encoding, Jetpack Compose for the
-  interface. Camera capture runs in a foreground service of type camera, so Android shows its notification while the
-  camera is in use.
+- **Phone app:** Kotlin with the Android framework only (no AndroidX or other libraries): Camera2 for the camera,
+  MediaCodec for hardware H.264 encoding, plain Views for the interface. Camera capture runs in a foreground service of
+  type camera, so Android shows its notification while the camera is in use. Android 8.0 (API 26) or newer.
+  *Changed while building phase 1 (2026-12-09):* CameraX and Jetpack Compose were the first plan; plain Views and
+  Camera2 keep the app free of libraries and small, Views have long-proven TalkBack support, and Camera2 can draw
+  straight into the encoder's surface. Phase 1 has no picture on the phone itself (Tumon shows the preview).
 - **Transport:** the phone listens on a TCP port; Tumon connects. One connection carries a short handshake and then
   H.264 (Annex B) with a small frame header. The exact message layout is written down in `docs/` with the first
   implementation and versioned from the first byte.

@@ -1,0 +1,168 @@
+package com.skillshub.tumon
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+
+/**
+ * Runs while Start is on: listens for Tumon, and opens the camera only while a laptop that gave the code is
+ * connected. A foreground service of type camera, so Android shows its notification and the camera keeps working
+ * with the screen off.
+ */
+class StreamService : Service() {
+    private var server: StreamServer? = null
+    private var camera: CameraFeed? = null
+    private var encoder: H264Encoder? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+    private val guard = PairingGuard()
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (server != null) return START_NOT_STICKY
+        val notification = notification(getString(R.string.notification_waiting))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        val prefs = Prefs(this)
+        val code = prefs.code
+        server = StreamServer(PhoneProtocol.DEFAULT_PORT, { code }, guard) { session -> onLaptop(session) }
+        try {
+            server?.start()
+            StreamStatus.set(StreamStatus.State.WAITING)
+        } catch (e: Exception) {
+            server = null
+            StreamStatus.set(StreamStatus.State.PROBLEM, getString(R.string.problem_port, PhoneProtocol.DEFAULT_PORT))
+            stopSelf()
+        }
+        return START_NOT_STICKY  // after being killed, start again only when the user presses Start
+    }
+
+    @Synchronized
+    private fun onLaptop(session: StreamServer.Session?) {
+        closeCamera()
+        if (session == null) {
+            if (server != null) {
+                StreamStatus.set(StreamStatus.State.WAITING)
+                update(getString(R.string.notification_waiting))
+                buzz(longArrayOf(0, 80, 80, 80))
+            }
+            return
+        }
+        try {
+            val e = H264Encoder(StreamServer.WIDTH, StreamServer.HEIGHT) { f, t, d -> session.offer(f, t, d) }
+            e.start()
+            session.onDropped = { e.requestKeyFrame() }
+            encoder = e
+            camera = CameraFeed(this, Prefs(this).frontCamera) { problem ->
+                StreamStatus.set(StreamStatus.State.PROBLEM, problem)
+                Thread { session.close() }.start()  // not on the camera's own thread, which closing waits for
+            }.also { it.open(e.surface) }
+            holdLocks()
+            StreamStatus.set(StreamStatus.State.SENDING, laptop = session.address)
+            update(getString(R.string.notification_sending, session.address))
+            buzz(longArrayOf(0, 150))
+        } catch (e: Exception) {
+            StreamStatus.set(StreamStatus.State.PROBLEM, e.message ?: e.javaClass.simpleName)
+            session.close()
+        }
+    }
+
+    private fun closeCamera() {
+        camera?.close()
+        camera = null
+        encoder?.stop()
+        encoder = null
+        releaseLocks()
+    }
+
+    override fun onDestroy() {
+        val running = server
+        server = null
+        running?.stop()
+        synchronized(this) { closeCamera() }
+        if (StreamStatus.state != StreamStatus.State.PROBLEM) StreamStatus.set(StreamStatus.State.STOPPED)
+        super.onDestroy()
+    }
+
+    // The phone must not sleep or slow its Wi-Fi while sending.
+    @Suppress("DEPRECATION")
+    private fun holdLocks() {
+        if (wakeLock == null) {
+            wakeLock = getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Tumon:sending").apply { acquire(12 * 60 * 60 * 1000L) }
+        }
+        if (wifiLock == null) {
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            } else {
+                WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            }
+            wifiLock = applicationContext.getSystemService(WifiManager::class.java)
+                .createWifiLock(mode, "Tumon:sending").apply { acquire() }
+        }
+    }
+
+    private fun releaseLocks() {
+        wakeLock?.takeIf { it.isHeld }?.release()
+        wakeLock = null
+        wifiLock?.takeIf { it.isHeld }?.release()
+        wifiLock = null
+    }
+
+    // A short vibration when a laptop connects or goes: felt without looking or listening.
+    private fun buzz(pattern: LongArray) {
+        val vibrator = getSystemService(Vibrator::class.java) ?: return
+        if (vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+    }
+
+    private fun notification(text: String): Notification {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager.getNotificationChannel(CHANNEL) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW),
+            )
+        }
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        return Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(text)
+            .setContentIntent(open)
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun update(text: String) {
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(text))
+    }
+
+    companion object {
+        private const val CHANNEL = "sending"
+        private const val NOTIFICATION_ID = 1
+
+        fun start(context: Context) {
+            context.startForegroundService(Intent(context, StreamService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, StreamService::class.java))
+        }
+    }
+}
