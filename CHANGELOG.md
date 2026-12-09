@@ -7,6 +7,17 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Phone camera, laptop side** (ADR 0008, phase 1; the Android app is not written yet, so this cannot be used with
+  a real phone): a *Phone camera (Tumon app)* source with *Phone camera settings...* for the phone's address and its
+  six-digit code (stored encrypted, like the network camera password). `PhoneSource` connects over TCP, checks the
+  code and decodes H.264 with the FFmpeg already used for network cameras (the fitting code is now shared in
+  `ffmpeg_yuy2.*`). Effects, background, position hints and presentation mode work as for a network camera. A wrong
+  code is not tried again, so the phone is never locked. Protocol in `docs/phone-protocol.md`; not encrypted yet.
+  `tumon_feeder --phone HOST[:PORT]` with `TUMON_PHONE_CODE`, and `tools/phone_test_server.py` as a pretend phone.
+  New CTest tests `phone_protocol` and `phone_source` (the second against a pretend phone on 127.0.0.1). Not tried
+  on a real PC by hand yet; CI builds and runs the tests.
+
 ### Changed
 - Proposed [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md) for the planned phone camera: a Kotlin
   Android app sending H.264 over TCP, the same path for Wi-Fi and USB. Nothing is built yet.

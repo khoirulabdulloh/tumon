@@ -34,6 +34,10 @@ sends data anywhere.*
   your network to the address you typed and receives that camera's video. Nothing goes to a server of ours. The
   address and user name are stored in your Windows user's registry and the password is stored there encrypted with
   Windows data protection. Plain RTSP is not encrypted on the network.
+- **Phone camera (laptop side in the next release; the phone app is planned).** Only if you choose it and press
+  *Start*, Tumon connects to the phone address you typed and receives the phone's camera video. Nothing goes to a
+  server of ours. The address is stored in your Windows user's registry and the pairing code is stored there
+  encrypted with Windows data protection. Version 1 is not encrypted on the network.
 - **Update check (from 0.6.0, off unless you turn it on).** With *Check for updates when Tumon opens* ticked, or
   when you press *Check now*, Tumon asks `api.github.com` for the newest Tumon release. The request names only the
   program (`Tumon`); like any web request it shows GitHub your IP address, and GitHub's own privacy terms apply.
