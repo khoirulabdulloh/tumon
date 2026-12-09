@@ -66,7 +66,7 @@ Key facts that are easy to miss:
   folder with `ORT_DISABLE_TELEMETRY=1` (its official builds send telemetry). Never send an unprocessed picture when
   a background is chosen. See ADR 0006. The mask is refined with a guided filter; *Remove my background* (Presentation
   tab) draws only the person. The maintainer reported blur, edges and the cut-out as good with a real camera.
-- **Position hints (built, not released):** `cpp/src/feeder/framing.*` (pure advice and when to say it) and
+- **Position hints (in 0.8.0, prepared; published only on the maintainer's go-ahead):** `cpp/src/feeder/framing.*` (pure advice and when to say it) and
   `face_finder.*` (the Windows face detector). The maintainer reported that they work well with a real camera. ADR 0007
   stays Proposed until directions and thresholds are confirmed one by one and it is known whether screen readers speak
   them while TeamTalk has the focus.
