@@ -9,6 +9,7 @@
 | [Troubleshooting](troubleshooting.md) | Users | Camera not listed, black picture, uninstall |
 | [Releasing](releasing.md) | Maintainers | Version bump, changelog, GitHub release |
 | [Phone camera protocol](phone-protocol.md) | Contributors | How the phone app and Tumon talk (version 1) |
+| [Release notes 0.9.0](release-notes/v0.9.0.md) | Users, maintainers | Phone as a camera (Android app, test build); known limitations |
 | [Release notes 0.8.0](release-notes/v0.8.0.md) | Users, maintainers | Spoken position hints; known limitations |
 | [Release notes 0.7.1](release-notes/v0.7.1.md) | Users, maintainers | Screen-reader fixes; known limitations |
 | [Release notes 0.7.0](release-notes/v0.7.0.md) | Users, maintainers | Background blur, replacement and removal; known limitations |

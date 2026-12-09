@@ -1,13 +1,13 @@
 # Privacy
 
-*For Tumon 0.8.0, which sends nothing off the PC by itself (it can connect to a network camera you set up, and can check for updates if
+*For Tumon 0.9.0, which sends nothing off the PC by itself (it can connect to a network camera you set up, and can check for updates if
 you turn that on, both below). This page is updated before any version that
 sends data anywhere.*
 
 - **Video is processed on your PC.** Frames from your cameras are passed from the Tumon app to the virtual
   camera on the same computer and then to the apps you choose. Tumon does not record video to disk and
   does not upload it.
-- **Phone as a camera (planned)** sends video from your phone to your PC over your local network or USB.
+- **Phone as a camera (from 0.9.0)** sends video from your phone to your PC over your local network or USB.
   It does not go through any server of ours.
 - **The real camera is on only while it is needed.** Tumon opens your webcam or laptop camera only while some
   program is actually using Tumon Camera, and closes it again afterwards, so the camera's light is off otherwise.
@@ -34,7 +34,7 @@ sends data anywhere.*
   your network to the address you typed and receives that camera's video. Nothing goes to a server of ours. The
   address and user name are stored in your Windows user's registry and the password is stored there encrypted with
   Windows data protection. Plain RTSP is not encrypted on the network.
-- **Phone camera (from the next release, with the Tumon phone app for Android; not yet tried on a real phone).** Only if you choose it and press
+- **Phone camera (from 0.9.0, with the Tumon phone app for Android; not yet tried on a real phone).** Only if you choose it and press
   *Start*, Tumon connects to the phone address you typed and receives the phone's camera video. Nothing goes to a
   server of ours. The address is stored in your Windows user's registry and the pairing code is stored there
   encrypted with Windows data protection, together with the paired phone's certificate fingerprint (a public value,

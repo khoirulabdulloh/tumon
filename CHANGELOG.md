@@ -7,6 +7,11 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09
+
+Your Android phone as a camera, over Wi-Fi or USB (test build of the phone app). Installer: `Tumon-Setup-0.9.0.exe`
+(not code-signed). See [the release notes](docs/release-notes/v0.9.0.md).
+
 ### Added
 - **Phone camera over USB** (ADR 0008 phase 2, part 3; not yet tried with a real phone): *Connect over USB* in the
   phone camera settings finds Android's `adb` (PATH or the Android SDK folder), runs `adb forward tcp:47810
@@ -34,17 +39,20 @@ All notable changes to Tumon are listed here. The format follows
   six-digit code (stored encrypted, like the network camera password). `PhoneSource` connects over TCP, checks the
   code and decodes H.264 with the FFmpeg already used for network cameras (the fitting code is now shared in
   `ffmpeg_yuy2.*`). Effects, background, position hints and presentation mode work as for a network camera. A wrong
-  code is not tried again, so the phone is never locked. Protocol in `docs/phone-protocol.md`; not encrypted yet.
+  code is not tried again, so the phone is never locked. Protocol in `docs/phone-protocol.md` (encrypted, see above).
   `tumon_feeder --phone HOST[:PORT]` with `TUMON_PHONE_CODE`, and `tools/phone_test_server.py` as a pretend phone.
   New CTest tests `phone_protocol` and `phone_source` (the second against a pretend phone on 127.0.0.1). Not tried
   on a real PC by hand yet; CI builds and runs the tests.
 
 ### Changed
-- Proposed [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md) for the planned phone camera: a Kotlin
-  Android app sending H.264 over TCP, the same path for Wi-Fi and USB. Nothing is built yet.
+- Proposed [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md) for the phone camera: a Kotlin Android app
+  sending H.264 over TCP, the same path for Wi-Fi and USB (built in this version, see *Added*).
 - Added a monthly Dependabot config for GitHub Actions; repository security settings (secret scanning, private vulnerability reporting, release tag protection) were switched on.
 
 ### Verified
+- CI builds 0.9.0 on Windows and runs all CTest tests, and builds the phone app with its unit tests and lint. The
+  0.9.0 installer has **not yet been built or installed** on the build PC, and the phone camera has **not yet been
+  tried with a real phone**; both are to do before publishing.
 - `v0.8.0` published as a normal GitHub release (2026-12-09, on the maintainer's instruction), tag on the merge
   commit of the release pull request, with the installer, Qt's source and the three FFmpeg source attachments; all
   five asset digests equal the local files, and GitHub's "latest release" names `v0.8.0`. The attached installer is
@@ -499,7 +507,8 @@ it was built, including findings that were later corrected.
   `TeamTalk5.dll` (with the caveat that they do not prove camera-path support), and a "YUY2 first, modest
   resolution" working assumption.
 
-[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.6.0...v0.7.0
