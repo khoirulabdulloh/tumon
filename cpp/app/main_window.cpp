@@ -63,7 +63,7 @@ Version ThisVersion() {
     if (!ParseVersion(pretend.toStdString(), &version)) ParseVersion(TUMON_VERSION_STRING, &version);
     return version;
 }
-const char* kRepository = "https://github.com/SkillsHUB-Electronics/tumon";
+const char* kRepository = "https://github.com/khoirulabdulloh/tumon";
 
 // strings.h marks shortcuts with "&" and breaks lines with "\r\n"; Qt understands the first and wants "\n".
 QString T(const wchar_t* text) { return QString::fromWCharArray(text).remove('\r'); }

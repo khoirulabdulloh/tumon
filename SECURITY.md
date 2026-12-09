@@ -8,7 +8,7 @@ Tumon 0.7.1 is an early version. Only the latest version receives security fixes
 
 Please do **not** open a public issue. Use GitHub's private reporting:
 **Security → Report a vulnerability** on the
-[repository](https://github.com/SkillsHUB-Electronics/tumon/security). Include what you found, how to
+[repository](https://github.com/khoirulabdulloh/tumon/security). Include what you found, how to
 reproduce it and the Windows build. You will get an answer as soon as the maintainer can; please allow
 reasonable time before disclosing.
 

@@ -3,7 +3,7 @@
 All notable changes to Tumon are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). Downloads and full release notes will be on the
-[releases page](https://github.com/SkillsHUB-Electronics/tumon/releases).
+[releases page](https://github.com/khoirulabdulloh/tumon/releases).
 
 ## [Unreleased]
 
@@ -13,6 +13,11 @@ All notable changes to Tumon are listed here. The format follows
   that your face is well placed, and *Keep telling me* says it when it changes. Spoken by your screen reader and
   shown as text, using the face detector in Windows. See
   [ADR 0007](docs/decisions/0007-spoken-framing-hints.md).
+
+### Changed
+- The repository moved to the maintainer's own account, `khoirulabdulloh/tumon`. Links in the documents, the issue
+  templates, the installer and the program (the *About* page and the update notice) now use the new address. Older
+  versions still reach it, because GitHub forwards the old address.
 
 ### Verified
 - `v0.7.1` published as a normal GitHub release (2026-11-30, on the maintainer's instruction), tag on the merge
@@ -441,13 +446,13 @@ it was built, including findings that were later corrected.
   `TeamTalk5.dll` (with the caveat that they do not prove camera-path support), and a "YUY2 first, modest
   resolution" working assumption.
 
-[Unreleased]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.7.1...HEAD
-[0.7.1]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.7.0...v0.7.1
-[0.7.0]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.5.1...v0.6.0
-[0.5.1]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.5.0...v0.5.1
-[0.5.0]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/SkillsHUB-Electronics/tumon/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/SkillsHUB-Electronics/tumon/releases/tag/v0.1.0
+[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/khoirulabdulloh/tumon/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/khoirulabdulloh/tumon/releases/tag/v0.1.0

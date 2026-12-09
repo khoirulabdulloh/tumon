@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! Please check [troubleshooting](https://github.com/SkillsHUB-Electronics/tumon/blob/HEAD/docs/troubleshooting.md) first.
-        Security problems: please use [a private report](https://github.com/SkillsHUB-Electronics/tumon/security/advisories/new) instead.
+        Thanks for reporting! Please check [troubleshooting](https://github.com/khoirulabdulloh/tumon/blob/HEAD/docs/troubleshooting.md) first.
+        Security problems: please use [a private report](https://github.com/khoirulabdulloh/tumon/security/advisories/new) instead.
         English or Bahasa Indonesia are both fine. Please do not attach video that shows other people.
   - type: textarea
     id: what
