@@ -54,9 +54,9 @@ target_link_libraries(tumon_vcam_ctl PRIVATE mfplat mf mfuuid mfsensorgroup ole3
 add_library(tumon_feeder_core STATIC src/feeder/camera_feeder.cpp src/feeder/screen_capture.cpp src/feeder/bgra_fit.cpp
             src/feeder/pip.cpp src/feeder/effects.cpp src/feeder/background.cpp src/feeder/segmenter.cpp
             src/feeder/rtsp_source.cpp src/feeder/rtsp_url.cpp src/feeder/framing.cpp src/feeder/face_finder.cpp
-            src/feeder/ffmpeg_yuy2.cpp src/feeder/phone_source.cpp src/feeder/phone_protocol.cpp
+            src/feeder/ffmpeg_yuy2.cpp src/feeder/phone_source.cpp src/feeder/phone_protocol.cpp src/feeder/phone_finder.cpp
             src/source/frame_generator.cpp src/channel/frame_channel.cpp)
-target_link_libraries(tumon_feeder_core PUBLIC mfplat mf mfuuid mfreadwrite ole32 advapi32 user32 d3d11 dwmapi windowsapp ws2_32)
+target_link_libraries(tumon_feeder_core PUBLIC mfplat mf mfuuid mfreadwrite ole32 advapi32 user32 d3d11 dwmapi windowsapp ws2_32 dnsapi)
 # C++/WinRT headers include <experimental/coroutine> in C++17, which newer compilers reject unless this is defined.
 # No coroutines are used here; revisit when moving to C++20.
 set_source_files_properties(src/feeder/screen_capture.cpp src/feeder/face_finder.cpp app/text_scale.cpp

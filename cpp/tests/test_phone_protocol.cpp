@@ -58,6 +58,14 @@ int main() {
     Check(!ParsePhoneAddress("[]:5", &host, &port) && !ParsePhoneAddress("[fe80::1", &host, &port), "broken brackets refused");
     Check(host == "unchanged", "a refused address changes nothing");
 
+    Check(PhoneNameFromInstance("Tumon - Pixel 8._tumon-camera._tcp.local") == "Tumon - Pixel 8", "name from instance");
+    Check(PhoneNameFromInstance("Tumon\\032-\\032Pixel._TUMON-CAMERA._tcp.local.") == "Tumon - Pixel",
+          "DNS escapes and case");
+    Check(PhoneNameFromInstance("My\\.Phone._tumon-camera._tcp") == "My.Phone", "escaped dot, no .local");
+    Check(PhoneNameFromInstance("Printer._ipp._tcp.local").empty(), "another service is not a phone");
+    Check(PhoneNameFromInstance("._tumon-camera._tcp.local").empty(), "no name");
+    Check(PhoneNameFromInstance("_tumon-camera._tcp.local").empty(), "the type alone is not a phone");
+
     const std::vector<uint8_t> hello = BuildPhoneHello("482913");
     Check(hello.size() == kPhoneHelloSize && memcmp(hello.data(), "TUMONPH1", 8) == 0 && hello[8] == 1 && hello[9] == 6 &&
               memcmp(hello.data() + 10, "482913", 6) == 0,

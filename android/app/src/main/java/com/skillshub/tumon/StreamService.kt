@@ -8,6 +8,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
@@ -27,6 +29,7 @@ class StreamService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private val guard = PairingGuard()
+    private var announcement: NsdManager.RegistrationListener? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -43,6 +46,7 @@ class StreamService : Service() {
         server = StreamServer(PhoneProtocol.DEFAULT_PORT, { code }, guard) { session -> onLaptop(session) }
         try {
             server?.start()
+            announce()
             StreamStatus.set(StreamStatus.State.WAITING)
         } catch (e: Exception) {
             server = null
@@ -90,7 +94,41 @@ class StreamService : Service() {
         releaseLocks()
     }
 
+    /**
+     * Tells laptops on the network that this phone is here (DNS-SD over mDNS), so Tumon can list it. Only while
+     * Start is on; the name is the phone's model, never the owner's name.
+     */
+    private fun announce() {
+        val info = NsdServiceInfo().apply {
+            serviceName = getString(R.string.service_name, Build.MODEL)
+            serviceType = SERVICE_TYPE
+            port = PhoneProtocol.DEFAULT_PORT
+            setAttribute("v", "1")
+        }
+        val listener = object : NsdManager.RegistrationListener {
+            override fun onServiceRegistered(info: NsdServiceInfo) {}
+            override fun onRegistrationFailed(info: NsdServiceInfo, error: Int) {}  // typing the address still works
+            override fun onServiceUnregistered(info: NsdServiceInfo) {}
+            override fun onUnregistrationFailed(info: NsdServiceInfo, error: Int) {}
+        }
+        try {
+            getSystemService(NsdManager::class.java).registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
+            announcement = listener
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun stopAnnouncing() {
+        val listener = announcement ?: return
+        announcement = null
+        try {
+            getSystemService(NsdManager::class.java).unregisterService(listener)
+        } catch (_: Exception) {
+        }
+    }
+
     override fun onDestroy() {
+        stopAnnouncing()
         val running = server
         server = null
         running?.stop()
@@ -155,6 +193,8 @@ class StreamService : Service() {
 
     companion object {
         private const val CHANNEL = "sending"
+        /** The same as kPhoneServiceType in cpp/src/feeder/phone_protocol.h. */
+        const val SERVICE_TYPE = "_tumon-camera._tcp"
         private const val NOTIFICATION_ID = 1
 
         fun start(context: Context) {

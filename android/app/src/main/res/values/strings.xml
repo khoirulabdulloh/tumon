@@ -28,4 +28,5 @@
     <string name="notification_channel">Sending the camera</string>
     <string name="notification_waiting">Waiting for Tumon on the laptop</string>
     <string name="notification_sending">Camera is on: sending to %1$s</string>
+    <string name="service_name">Tumon - %1$s</string>
 </resources>

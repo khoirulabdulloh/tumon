@@ -165,6 +165,11 @@ struct Strings {
     const wchar_t* statusPhoneProblem;
     const wchar_t* statusPhoneWrongCode;
     const wchar_t* statusPhoneBusy;
+    const wchar_t* phoneFind;
+    const wchar_t* phoneFoundLabel;
+    const wchar_t* phoneSearching;
+    const wchar_t* phoneFoundCount;  // %d phones
+    const wchar_t* phoneNoneFound;
 };
 
 inline const Strings kEnglish = {
@@ -344,6 +349,12 @@ inline const Strings kEnglish = {
     L"The phone refused the code, so Tumon stopped trying. Open Phone camera settings, type the six digits shown on "
     L"the phone, and press OK.",
     L"The phone is sending to another computer. Stop it there first; Tumon will try again.",
+    L"Find &phones",
+    L"&Found phones:",
+    L"Looking for phones on this network...",
+    L"Phones found: %d. Choose one to use its address.",
+    L"No phone found. Press Start in the Tumon app on the phone and check that both are on the same network, or type "
+    L"the address.",
 };
 
 inline const Strings kIndonesian = {
@@ -523,6 +534,12 @@ inline const Strings kIndonesian = {
     L"HP menolak kodenya, jadi Tumon berhenti mencoba. Buka Pengaturan kamera HP, ketik enam angka yang tampil di HP, "
     L"lalu tekan OK.",
     L"HP sedang mengirim ke komputer lain. Hentikan dulu di sana; Tumon akan mencoba lagi.",
+    L"&Cari HP",
+    L"HP yang &ditemukan:",
+    L"Mencari HP di jaringan ini...",
+    L"HP ditemukan: %d. Pilih salah satu untuk memakai alamatnya.",
+    L"Tidak ada HP yang ditemukan. Tekan Mulai di aplikasi Tumon di HP dan pastikan keduanya di jaringan yang sama, "
+    L"atau ketik alamatnya.",
 };
 
 }  // namespace tumon

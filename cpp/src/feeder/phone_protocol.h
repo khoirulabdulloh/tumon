@@ -10,6 +10,8 @@
 namespace tumon {
 
 constexpr uint16_t kPhoneDefaultPort = 47810;
+// The DNS-SD service type the phone app announces on the local network (mDNS) while Start is on.
+constexpr const char* kPhoneServiceType = "_tumon-camera._tcp";
 constexpr size_t kPhoneCodeLength = 6;
 constexpr size_t kPhoneHelloSize = 16;
 constexpr size_t kPhoneReplySize = 14;
@@ -45,6 +47,10 @@ bool IsPhoneCode(const std::string& code);
 // "host", "host:port" or "[ipv6]:port" as typed by the user. Fills `host` and `port` (the default port when none is
 // given). Returns false, changing nothing, for an empty host, a bad port, spaces, a scheme or a path.
 bool ParsePhoneAddress(const std::string& text, std::string* host, uint16_t* port);
+
+// The phone's name from a DNS-SD instance name ("Tumon - Pixel 8._tumon-camera._tcp.local"): the part before the
+// service type, with DNS escapes ("\032" for a space, "\." for a dot) undone. Empty if it is not a Tumon phone.
+std::string PhoneNameFromInstance(const std::string& instance);
 
 // What Tumon sends first. `code` must pass IsPhoneCode.
 std::vector<uint8_t> BuildPhoneHello(const std::string& code);

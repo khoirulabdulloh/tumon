@@ -15,6 +15,13 @@ laptop side is `cpp/src/feeder/phone_protocol.*` (wire format, unit-tested) and 
   `adb forward tcp:47810 tcp:47810` Tumon connects to `127.0.0.1`.
 - All numbers are big-endian.
 
+## Finding the phone
+
+While Start is on, the phone announces itself with DNS-SD over mDNS: service type `_tumon-camera._tcp`, instance
+name `Tumon - <phone model>`, its port, and the TXT entry `v=1`. Tumon's *Find phones* button
+(`cpp/src/feeder/phone_finder.*`, Windows' DNS-SD functions) lists the phones it hears for three seconds; choosing
+one fills in the address. Typing the address by hand always works too, for networks that block multicast and for USB.
+
 ## Hello (laptop to phone, 16 bytes)
 
 | Bytes | Value |
