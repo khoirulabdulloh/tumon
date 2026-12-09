@@ -1,0 +1,61 @@
+# Builds the Tumon phone app and attaches it to a DRAFT GitHub release, so it can be downloaded from the release page.
+# Run by hand: Actions > "Phone APK for a release" > Run workflow, with the tag (for example v0.9.0).
+# If the release does not exist yet it is made as a draft, with the notes from docs/release-notes/<tag>.md.
+# It never publishes and never changes a published release (releases here are immutable): the maintainer adds the
+# installer and the source archives to the draft, then publishes it.
+name: Phone APK for a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v0.9.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the tag
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The tag must look like v0.9.0" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      # Also checks that gradle-wrapper.jar is an official Gradle file.
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build, unit tests, lint
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+      - name: Attach to the draft release
+        run: |
+          apk="tumon-phone-${TAG#v}-test.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          sha256sum "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
+          if draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" != "true" ]; then
+              echo "Release $TAG is already published and cannot be changed." >&2
+              exit 1
+            fi
+          else
+            notes="docs/release-notes/$TAG.md"
+            if [ ! -f "$notes" ]; then
+              echo "Missing $notes" >&2
+              exit 1
+            fi
+            sed '1,2d' "$notes" > notes.md
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Tumon $TAG" \
+              --notes-file notes.md --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" "$apk" --repo "$GITHUB_REPOSITORY" --clobber

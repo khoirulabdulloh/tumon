@@ -11,6 +11,15 @@
 6. **Code signing** is not set up yet; release notes say the installer is unsigned. Releases up to 0.3.0 were marked
    *pre-release*. From 0.4.0 the maintainer chose to publish normal releases; decide each time.
 
+## Phone app (APK)
+
+The workflow *Phone APK for a release* (`.github/workflows/phone-apk-release.yml`) builds the phone app and attaches
+`tumon-phone-X.Y.Z-test.apk` to the **draft** release `vX.Y.Z`. Run it from the repository's *Actions* tab with
+*Run workflow* and the tag. If the release does not exist it is made as a draft with the notes from
+`docs/release-notes/vX.Y.Z.md`. It never publishes, and it refuses a release that is already published (releases are
+immutable): attach the installer and the source archives to the same draft, then publish by hand. The APK is a
+debug-signed test build until a release signing key is set up.
+
 ## Building the installer
 
 ```powershell
