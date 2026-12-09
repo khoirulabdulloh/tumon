@@ -120,7 +120,7 @@ jobs:
           $from = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft | not)] | .[].tag_name' |
             Where-Object { $tag = $_; $names = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[].name'
                            ($names -contains $qtName) -and ($names -contains $ffName) } | Select-Object -First 1
-          if (-not $from) { throw "No published release carries $qtName and $ffName: attach them to the draft by hand." }
+          if (-not $from) { throw "No published release carries ${qtName} and ${ffName}: attach them to the draft by hand." }
           "Copying $qtName and $ffName from $from"
           gh release download $from --repo $env:GITHUB_REPOSITORY --dir $out --pattern $qtName --pattern $ffName
           $portfile = Get-Content "$port\portfile.cmake" -Raw
