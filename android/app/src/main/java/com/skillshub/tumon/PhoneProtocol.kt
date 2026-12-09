@@ -24,7 +24,7 @@ object PhoneProtocol {
     const val FLAG_KEY_FRAME = 2
 
     private val MAGIC = "TUMONPH1".toByteArray(Charsets.US_ASCII)
-    private const val VERSION = 1
+    const val VERSION = 2
 
     /** A new six-digit code, from a secure random source. */
     fun newCode(random: SecureRandom = SecureRandom()): String =
@@ -32,7 +32,7 @@ object PhoneProtocol {
 
     fun isCode(code: String): Boolean = code.length == CODE_LENGTH && code.all { it in '0'..'9' }
 
-    /** The code the laptop gave in its hello, or null if the hello is not from Tumon version 1. */
+    /** The code the laptop gave in its hello, or null if the hello is not from Tumon protocol version 2 (inside TLS). */
     fun codeFromHello(hello: ByteArray): String? {
         if (hello.size < HELLO_SIZE) return null
         if (!hello.copyOfRange(0, 8).contentEquals(MAGIC)) return null

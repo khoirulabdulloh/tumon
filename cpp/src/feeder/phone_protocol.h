@@ -52,6 +52,9 @@ bool ParsePhoneAddress(const std::string& text, std::string* host, uint16_t* por
 // service type, with DNS escapes ("\032" for a space, "\." for a dot) undone. Empty if it is not a Tumon phone.
 std::string PhoneNameFromInstance(const std::string& instance);
 
+// Lower-case hex of a certificate fingerprint, as stored in the settings.
+std::string FingerprintHex(const std::vector<uint8_t>& bytes);
+
 // What Tumon sends first. `code` must pass IsPhoneCode.
 std::vector<uint8_t> BuildPhoneHello(const std::string& code);
 

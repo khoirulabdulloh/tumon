@@ -1,11 +1,12 @@
-# Phone camera protocol, version 1
+# Phone camera protocol, version 2
 
 How the Tumon phone app and Tumon on the laptop talk ([ADR 0008](decisions/0008-phone-camera-over-tcp.md)). The
 laptop side is `cpp/src/feeder/phone_protocol.*` (wire format, unit-tested) and `cpp/src/feeder/phone_source.*`
 (connection and decoding). `tools/phone_test_server.py` is a pretend phone for tests without a phone.
 
-**Status:** both sides exist (Tumon: `phone_source.*`; phone: `android/`), built and tested in CI, not yet tried together on a real phone or released. Version 1 is
-**not encrypted**: pairing with TLS is phase 2 of the ADR. Use it only on a network you trust, or over USB.
+**Status:** both sides exist (Tumon: `phone_source.*`; phone: `android/`), built and tested in CI, not yet tried
+together on a real phone or released. Version 2 runs everything inside TLS (below). Version 1 was the same without
+TLS; it was never released and is no longer accepted by either side.
 
 ## Connection
 
@@ -15,10 +16,27 @@ laptop side is `cpp/src/feeder/phone_protocol.*` (wire format, unit-tested) and 
   `adb forward tcp:47810 tcp:47810` Tumon connects to `127.0.0.1`.
 - All numbers are big-endian.
 
+## TLS and pairing (version 2)
+
+- Right after TCP connects, the laptop starts TLS (1.2 or newer; Tumon's Schannel client asks for 1.2). Everything
+  below, from the hello on, is sent inside it.
+- The phone presents a **self-signed certificate** for an EC P-256 key that the app makes once in the Android
+  Keystore (`TlsIdentity.kt`); the key never leaves the Keystore. Clearing the app's data makes a new key.
+- Tumon does not check the certificate against any authority. Instead it **remembers** it: the fingerprint is the
+  SHA-256 of the certificate (DER), written as 64 lowercase hex digits. The first time, Tumon has no fingerprint,
+  sends the code, and saves the fingerprint once the code was accepted and the first picture has arrived
+  (trust on first use, confirmed by the code).
+- Later connections check the fingerprint **before the code is sent**. If it differs, Tumon closes the connection
+  without sending the code, shows "the phone's identity changed", and never retries by itself. *Forget the paired
+  phone* in the phone camera dialog clears the saved fingerprint, so the next right code pairs again.
+- What this protects: nobody on the network can see the pictures or the code, and once paired another device cannot
+  pretend to be the phone. Not protected: an attacker present at the very first pairing who relays it (no
+  fingerprint comparison or PAKE yet; the maintainer's choice, 2026-12-09, can be added later).
+
 ## Finding the phone
 
 While Start is on, the phone announces itself with DNS-SD over mDNS: service type `_tumon-camera._tcp`, instance
-name `Tumon - <phone model>`, its port, and the TXT entry `v=1`. Tumon's *Find phones* button
+name `Tumon - <phone model>`, its port, and the TXT entry `v=2` (the protocol version). Tumon's *Find phones* button
 (`cpp/src/feeder/phone_finder.*`, Windows' DNS-SD functions) lists the phones it hears for three seconds; choosing
 one fills in the address. Typing the address by hand always works too, for networks that block multicast and for USB.
 
@@ -27,7 +45,7 @@ one fills in the address. Typing the address by hand always works too, for netwo
 | Bytes | Value |
 |---|---|
 | 0-7 | ASCII `TUMONPH1` |
-| 8 | protocol version, 1 |
+| 8 | protocol version, 2 |
 | 9 | length of the code, 6 |
 | 10-15 | the pairing code: six ASCII digits shown on the phone |
 

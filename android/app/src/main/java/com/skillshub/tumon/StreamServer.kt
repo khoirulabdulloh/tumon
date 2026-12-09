@@ -7,9 +7,12 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLServerSocket
+import javax.net.ssl.SSLSocket
 
 /**
- * Listens for Tumon on the laptop (docs/phone-protocol.md). One laptop at a time, and only one that gives the code.
+ * Listens for Tumon on the laptop (docs/phone-protocol.md, version 2: everything inside TLS with the phone's own
+ * certificate, see [TlsIdentity]). One laptop at a time, and only one that gives the code.
  * [onLaptop] is called when a laptop is accepted (start the camera) and with null when it has gone (stop it).
  */
 class StreamServer(
@@ -22,9 +25,12 @@ class StreamServer(
     @Volatile private var current: Session? = null
     private var thread: Thread? = null
 
-    /** Throws if the port cannot be opened (for example another app uses it). */
+    /** Throws if the port cannot be opened (for example another app uses it) or the TLS key cannot be made. */
     fun start() {
-        val socket = ServerSocket()
+        val context = TlsIdentity.serverContext()
+        val socket = context.serverSocketFactory.createServerSocket() as SSLServerSocket
+        socket.enabledProtocols = TlsIdentity.protocols(socket.supportedProtocols)
+        socket.needClientAuth = false
         socket.reuseAddress = true
         socket.bind(InetSocketAddress(port))
         server = socket
@@ -55,7 +61,8 @@ class StreamServer(
     private fun greet(client: Socket) {
         try {
             client.tcpNoDelay = true
-            client.soTimeout = 5000  // the hello must come quickly
+            client.soTimeout = 5000  // the TLS handshake and the hello must come quickly
+            (client as? SSLSocket)?.startHandshake()
             val hello = ByteArray(PhoneProtocol.HELLO_SIZE)
             DataInputStream(client.getInputStream()).readFully(hello)
             val given = PhoneProtocol.codeFromHello(hello)

@@ -170,6 +170,9 @@ struct Strings {
     const wchar_t* phoneSearching;
     const wchar_t* phoneFoundCount;  // %d phones
     const wchar_t* phoneNoneFound;
+    const wchar_t* phoneForget;
+    const wchar_t* phonePaired;
+    const wchar_t* statusPhoneCertChanged;
 };
 
 inline const Strings kEnglish = {
@@ -355,6 +358,11 @@ inline const Strings kEnglish = {
     L"Phones found: %d. Choose one to use its address.",
     L"No phone found. Press Start in the Tumon app on the phone and check that both are on the same network, or type "
     L"the address.",
+    L"Fo&rget the paired phone",
+    L"Paired: Tumon connects only to the phone it paired with, and the video is encrypted. To use another phone, or "
+    L"after reinstalling the phone app, forget the paired phone.",
+    L"This is not the phone Tumon paired with (or its app was reinstalled), so Tumon did not connect. If it is your "
+    L"phone, open Phone camera settings, press Forget the paired phone, then OK.",
 };
 
 inline const Strings kIndonesian = {
@@ -540,6 +548,11 @@ inline const Strings kIndonesian = {
     L"HP ditemukan: %d. Pilih salah satu untuk memakai alamatnya.",
     L"Tidak ada HP yang ditemukan. Tekan Mulai di aplikasi Tumon di HP dan pastikan keduanya di jaringan yang sama, "
     L"atau ketik alamatnya.",
+    L"&Lupakan HP yang dipasangkan",
+    L"Sudah dipasangkan: Tumon hanya tersambung ke HP yang dipasangkan, dan videonya dienkripsi. Untuk memakai HP lain, "
+    L"atau setelah aplikasi HP dipasang ulang, lupakan HP yang dipasangkan.",
+    L"Ini bukan HP yang dipasangkan dengan Tumon (atau aplikasinya dipasang ulang), jadi Tumon tidak tersambung. Bila "
+    L"ini HP Anda, buka Pengaturan kamera HP, tekan Lupakan HP yang dipasangkan, lalu OK.",
 };
 
 }  // namespace tumon

@@ -28,8 +28,10 @@ reasonable time before disclosing.
 - **Phone camera (from the next release, with the Tumon phone app in `android/`; not yet tried on a real phone)**: the phone app listens on a
   local-network port only while *Start* is on in it, and sends video only to a laptop that gives the six-digit code
   shown on the phone (three wrong codes lock it for 30 seconds). Tumon connects only to the address you type and
-  decodes the stream with FFmpeg in the app. Version 1 of the [protocol](docs/phone-protocol.md) is **not
-  encrypted**: the code and the video cross your network in the clear. TLS with remembered certificates is planned
-  (ADR 0008, phase 2). Never forward the phone's port to the internet.
+  decodes the stream with FFmpeg in the app. Version 2 of the [protocol](docs/phone-protocol.md) runs inside **TLS**:
+  the code and the video are encrypted. The phone's self-signed certificate (key kept in the Android Keystore) is
+  remembered after the first right code, and later checked before the code is sent; a changed certificate stops the
+  connection until you choose *Forget the paired phone*. An attacker present at the very first pairing could still
+  relay it (no fingerprint comparison yet). Never forward the phone's port to the internet.
 
 See also [PRIVACY.md](PRIVACY.md).

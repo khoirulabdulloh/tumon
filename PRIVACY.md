@@ -37,7 +37,8 @@ sends data anywhere.*
 - **Phone camera (from the next release, with the Tumon phone app for Android; not yet tried on a real phone).** Only if you choose it and press
   *Start*, Tumon connects to the phone address you typed and receives the phone's camera video. Nothing goes to a
   server of ours. The address is stored in your Windows user's registry and the pairing code is stored there
-  encrypted with Windows data protection. Version 1 is not encrypted on the network.
+  encrypted with Windows data protection, together with the paired phone's certificate fingerprint (a public value,
+  not a secret). The video and the code are encrypted on the network with TLS.
 - **Update check (from 0.6.0, off unless you turn it on).** With *Check for updates when Tumon opens* ticked, or
   when you press *Check now*, Tumon asks `api.github.com` for the newest Tumon release. The request names only the
   program (`Tumon`); like any web request it shows GitHub your IP address, and GitHub's own privacy terms apply.

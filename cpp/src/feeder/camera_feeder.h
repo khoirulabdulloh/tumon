@@ -44,6 +44,7 @@ struct FeederOptions {
     std::string url;             // for SourceKind::Network: RTSP address, may hold the password (never logged)
                                  // for SourceKind::Phone: the phone's address as typed ("host" or "host:port")
     std::string phoneCode;       // for SourceKind::Phone: the six digits shown on the phone (never logged)
+    std::string phonePin;        // for SourceKind::Phone: the remembered certificate fingerprint, empty to pair
     // Camera: its name, or part of it, as returned by ListSourceCameras(). Otherwise: a name to show.
     std::wstring camera;
     UINT32 width = 1280;
@@ -85,6 +86,8 @@ struct FeederStatus {
     bool insetProblem = false;  // presentation mode: the small camera cannot be used, only the main picture is sent
     // A background effect is chosen but the person cannot be found: the whole camera picture is blurred instead.
     bool backgroundProblem = false;
+    // Phone camera: the phone's certificate fingerprint once it accepted the code; to remember when pairing.
+    std::string phoneFingerprint;
 };
 
 // What is put behind the person in camera pictures. Picture: Finishing::background (a colour is a picture too).

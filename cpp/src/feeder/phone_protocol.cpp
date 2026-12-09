@@ -7,7 +7,7 @@ namespace tumon {
 namespace {
 
 constexpr char kMagic[8] = {'T', 'U', 'M', 'O', 'N', 'P', 'H', '1'};
-constexpr uint8_t kVersion = 1;
+constexpr uint8_t kVersion = 2;  // 2: inside TLS
 
 uint32_t Read32(const uint8_t* p) {
     return (static_cast<uint32_t>(p[0]) << 24) | (static_cast<uint32_t>(p[1]) << 16) | (static_cast<uint32_t>(p[2]) << 8) | p[3];
@@ -101,6 +101,16 @@ std::string PhoneNameFromInstance(const std::string& instance) {
         }
     }
     return name;
+}
+
+std::string FingerprintHex(const std::vector<uint8_t>& bytes) {
+    static const char digits[] = "0123456789abcdef";
+    std::string out;
+    for (uint8_t b : bytes) {
+        out += digits[b >> 4];
+        out += digits[b & 15];
+    }
+    return out;
 }
 
 std::vector<uint8_t> BuildPhoneHello(const std::string& code) {

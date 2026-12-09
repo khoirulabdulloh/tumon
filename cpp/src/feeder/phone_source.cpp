@@ -23,6 +23,7 @@ extern "C" {
 #pragma warning(pop)
 
 #include "ffmpeg_yuy2.h"
+#include "tls_client.h"
 
 namespace tumon {
 
@@ -45,6 +46,8 @@ struct PhoneSource::State {
     std::string host;
     uint16_t port = 0;
     std::string code;
+    std::string pin;          // the fingerprint remembered for this phone (hex), or empty the first time
+    std::string fingerprint;  // the fingerprint seen, once the phone accepted the code; guarded by lock
     std::thread thread;
     std::atomic<bool> stop{false};
     std::atomic<long> error{S_OK};  // set once, when the thread gives up
@@ -59,6 +62,7 @@ struct PhoneSource::State {
     // -1 failed.
     int Wait(SOCKET s, bool write, ULONGLONG until);
     HRESULT Stream(SOCKET s);
+    bool SendAll(SOCKET s, const std::vector<uint8_t>& data, ULONGLONG until);
 };
 
 int PhoneSource::State::Wait(SOCKET s, bool write, ULONGLONG until) {
@@ -112,29 +116,69 @@ HRESULT PhoneSource::State::Connect(SOCKET* out) {
     return result;
 }
 
-HRESULT PhoneSource::State::Stream(SOCKET s) {
-    // Hello, then the phone's answer.
-    const std::vector<uint8_t> hello = BuildPhoneHello(code);
-    if (send(s, reinterpret_cast<const char*>(hello.data()), static_cast<int>(hello.size()), 0) != static_cast<int>(hello.size())) {
-        return HRESULT_FROM_WIN32(ERROR_CONNECTION_UNAVAIL);
+bool PhoneSource::State::SendAll(SOCKET s, const std::vector<uint8_t>& data, ULONGLONG until) {
+    size_t sent = 0;
+    while (sent < data.size()) {
+        const int n = send(s, reinterpret_cast<const char*>(data.data() + sent), static_cast<int>(data.size() - sent), 0);
+        if (n > 0) {
+            sent += static_cast<size_t>(n);
+        } else if (n == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) {
+            if (Wait(s, true, until) != 1) return false;
+        } else {
+            return false;
+        }
     }
-    uint8_t answer[kPhoneReplySize];
-    size_t have = 0;
+    return true;
+}
+
+HRESULT PhoneSource::State::Stream(SOCKET s) {
+    const HRESULT lost = HRESULT_FROM_WIN32(ERROR_CONNECTION_UNAVAIL);
     const ULONGLONG answerBy = GetTickCount64() + kConnectLimitMs;
-    while (have < sizeof(answer)) {
-        if (Wait(s, false, answerBy) != 1) return HRESULT_FROM_WIN32(ERROR_CONNECTION_UNAVAIL);
-        const int n = recv(s, reinterpret_cast<char*>(answer + have), static_cast<int>(sizeof(answer) - have), 0);
-        if (n <= 0) return HRESULT_FROM_WIN32(ERROR_CONNECTION_UNAVAIL);
-        have += static_cast<size_t>(n);
+    std::vector<uint8_t> buffer(64 * 1024);
+    auto receive = [&](ULONGLONG until) -> int {  // > 0 bytes in buffer, otherwise failed or too late
+        if (Wait(s, false, until) != 1) return -1;
+        return recv(s, reinterpret_cast<char*>(buffer.data()), static_cast<int>(buffer.size()), 0);
+    };
+
+    // TLS first (docs/phone-protocol.md, version 2).
+    TlsClient tls;
+    std::vector<uint8_t> out;
+    HRESULT hr = tls.Start(&out);
+    if (FAILED(hr)) return hr;
+    if (!SendAll(s, out, answerBy)) return lost;
+    for (bool done = false; !done;) {
+        const int n = receive(answerBy);
+        if (n <= 0) return lost;
+        out.clear();
+        hr = tls.Step(buffer.data(), static_cast<size_t>(n), &out, &done);
+        if (!out.empty() && !SendAll(s, out, answerBy)) return lost;
+        if (FAILED(hr)) return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);  // not a Tumon phone, or a broken one
+    }
+    // The phone must be the one paired before; otherwise the code is not even sent.
+    const std::string seen = FingerprintHex(tls.Fingerprint());
+    if (!pin.empty() && seen != pin) return kPhoneCertChanged;
+
+    // Hello, then the phone's answer.
+    if (FAILED(tls.Encrypt(BuildPhoneHello(code).data(), kPhoneHelloSize, &out)) || !SendAll(s, out, answerBy)) return lost;
+    std::vector<uint8_t> plain;
+    if (tls.Decrypt(nullptr, 0, &plain) != S_OK) return lost;  // bytes that came with the end of the handshake
+    while (plain.size() < kPhoneReplySize) {
+        const int n = receive(answerBy);
+        if (n <= 0 || tls.Decrypt(buffer.data(), static_cast<size_t>(n), &plain) != S_OK) return lost;
     }
     PhoneReply reply;
-    if (!ParsePhoneReply(answer, sizeof(answer), &reply)) return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);  // not a Tumon phone
+    if (!ParsePhoneReply(plain.data(), plain.size(), &reply)) return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
     switch (reply.status) {
         case PhoneReplyStatus::Ok: break;
         case PhoneReplyStatus::WrongCode: return kPhoneWrongCode;
         case PhoneReplyStatus::Locked: return kPhoneLocked;
         case PhoneReplyStatus::Busy: return kPhoneBusy;
     }
+    {
+        std::lock_guard<std::mutex> hold(lock);
+        fingerprint = seen;
+    }
+    plain.erase(plain.begin(), plain.begin() + kPhoneReplySize);  // the first packets may have come with the reply
 
     const AVCodec* decoder = avcodec_find_decoder(AV_CODEC_ID_H264);
     AVCodecContext* codec = decoder ? avcodec_alloc_context3(decoder) : nullptr;
@@ -154,19 +198,29 @@ HRESULT PhoneSource::State::Stream(SOCKET s) {
         PhoneAccessUnits units;
         PhonePacket incoming;
         std::vector<uint8_t> unit, canvas;
-        std::vector<uint8_t> buffer(64 * 1024);
         ULONGLONG lastHeard = GetTickCount64();
+        bool first = true;
         while (!stop) {
-            const int ready = Wait(s, false, GetTickCount64() + 200);
-            if (ready < 0) break;
-            if (ready == 0) {
-                if (GetTickCount64() - lastHeard > kSilenceLimitMs) break;
-                continue;
+            if (!first) {
+                const int ready = Wait(s, false, GetTickCount64() + 200);
+                if (ready < 0) break;
+                if (ready == 0) {
+                    if (GetTickCount64() - lastHeard > kSilenceLimitMs) break;
+                    continue;
+                }
+                const int n = recv(s, reinterpret_cast<char*>(buffer.data()), static_cast<int>(buffer.size()), 0);
+                if (n <= 0) break;  // the phone stopped or the connection broke
+                lastHeard = GetTickCount64();
+                plain.clear();
+                const HRESULT opened = tls.Decrypt(buffer.data(), static_cast<size_t>(n), &plain);
+                if (opened == S_FALSE) break;  // the phone closed the connection
+                if (FAILED(opened)) {
+                    result = HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+                    break;
+                }
             }
-            const int n = recv(s, reinterpret_cast<char*>(buffer.data()), static_cast<int>(buffer.size()), 0);
-            if (n <= 0) break;  // the phone stopped or the connection broke
-            lastHeard = GetTickCount64();
-            if (!reader.Add(buffer.data(), static_cast<size_t>(n))) {
+            first = false;
+            if (!plain.empty() && !reader.Add(plain.data(), plain.size())) {
                 result = HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
                 break;
             }
@@ -215,7 +269,7 @@ PhoneSource::PhoneSource() = default;
 PhoneSource::~PhoneSource() { Close(); }
 bool PhoneSource::Supported() { return true; }
 
-HRESULT PhoneSource::Open(const std::string& address, const std::string& code) {
+HRESULT PhoneSource::Open(const std::string& address, const std::string& code, const std::string& pin) {
     Close();
     std::string host;
     uint16_t port = 0;
@@ -225,6 +279,7 @@ HRESULT PhoneSource::Open(const std::string& address, const std::string& code) {
     state_->host = host;
     state_->port = port;
     state_->code = code;
+    state_->pin = pin;
     state_->thread = std::thread(&State::Run, state_.get());
     return S_OK;
 }
@@ -237,6 +292,12 @@ void PhoneSource::Close() {
         state_.reset();
     }
     picture_.clear();
+}
+
+std::string PhoneSource::Fingerprint() const {
+    if (!state_) return std::string();
+    std::lock_guard<std::mutex> hold(state_->lock);
+    return state_->fingerprint;
 }
 
 HRESULT PhoneSource::Update(bool* changed) {
@@ -264,7 +325,8 @@ struct PhoneSource::State {};
 PhoneSource::PhoneSource() = default;
 PhoneSource::~PhoneSource() = default;
 bool PhoneSource::Supported() { return false; }
-HRESULT PhoneSource::Open(const std::string&, const std::string&) { return E_NOTIMPL; }
+HRESULT PhoneSource::Open(const std::string&, const std::string&, const std::string&) { return E_NOTIMPL; }
+std::string PhoneSource::Fingerprint() const { return std::string(); }
 void PhoneSource::Close() {}
 HRESULT PhoneSource::Update(bool* changed) {
     *changed = false;

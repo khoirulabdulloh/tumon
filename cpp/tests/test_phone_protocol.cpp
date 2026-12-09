@@ -67,7 +67,7 @@ int main() {
     Check(PhoneNameFromInstance("_tumon-camera._tcp.local").empty(), "the type alone is not a phone");
 
     const std::vector<uint8_t> hello = BuildPhoneHello("482913");
-    Check(hello.size() == kPhoneHelloSize && memcmp(hello.data(), "TUMONPH1", 8) == 0 && hello[8] == 1 && hello[9] == 6 &&
+    Check(hello.size() == kPhoneHelloSize && memcmp(hello.data(), "TUMONPH1", 8) == 0 && hello[8] == 2 && hello[9] == 6 &&
               memcmp(hello.data() + 10, "482913", 6) == 0,
           "hello layout");
 
@@ -146,6 +146,8 @@ int main() {
         const uint8_t huge[] = {0xFF, 0xFF, 0xFF, 0xFF, 0};
         Check(!reader.Add(huge, sizeof(huge)) && reader.Broken(), "broken at once when the size arrives");
     }
+
+    Check(FingerprintHex({0x00, 0x0f, 0xa5, 0xff}) == "000fa5ff", "fingerprint in hex");
 
     if (g_failures == 0) std::printf("All phone protocol checks passed.\n");
     return g_failures == 0 ? 0 : 1;
