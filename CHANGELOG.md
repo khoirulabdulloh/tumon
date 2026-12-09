@@ -18,6 +18,8 @@ All notable changes to Tumon are listed here. The format follows
 - The repository moved to the maintainer's own account, `khoirulabdulloh/tumon`. Links in the documents, the issue
   templates, the installer and the program (the *About* page and the update notice) now use the new address. Older
   versions still reach it, because GitHub forwards the old address.
+- `main` is now protected by a ruleset (the CI checks `windows` and `repo-structure` must pass before a pull
+  request is merged; no force pushes, no deletion). Merged branches are deleted automatically.
 
 ### Verified
 - `v0.7.1` published as a normal GitHub release (2026-11-30, on the maintainer's instruction), tag on the merge

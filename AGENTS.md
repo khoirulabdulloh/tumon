@@ -5,7 +5,9 @@ See also [CLAUDE.md](CLAUDE.md) for the key facts. Read [CONTRIBUTING.md](CONTRI
 that are easy to miss:
 
 - **Default branch** is `main`. Work on a feature branch and open a pull request. Agents do not push
-  to `main`, create tags or publish releases; a maintainer does.
+  to `main`, create tags or publish releases; a maintainer does. `main` is protected by a ruleset: a pull
+  request can only be merged when the CI checks `windows` and `repo-structure` pass, and force pushes and
+  deletion are blocked.
 - **Record what changed.** Every change gets a [CHANGELOG](CHANGELOG.md) entry under `[Unreleased]`, so
   the maintainer's other devices and the next agent session know what happened without reading the diff.
 - **Docs match reality.** Mark anything not implemented as *planned*. When behaviour changes, update
