@@ -9,6 +9,8 @@
 //   ... --inset NAME                                with a screen, window or network source: camera NAME in the corner
 //   tumon_feeder.exe --rtsp rtsp://HOST/PATH        network camera; user and password from the environment
 //                                                   variables TUMON_RTSP_USER and TUMON_RTSP_PASSWORD
+//   tumon_feeder.exe --phone HOST[:PORT]            the Tumon phone app; the six-digit code shown on the phone
+//                                                   from the environment variable TUMON_PHONE_CODE
 //   options: --width W --height H --fps F           preferred picture (default 1280x720 at 30)
 //            --seconds N                            stop after N seconds
 //            --always                               keep the camera on even when nobody uses Tumon Camera
@@ -25,6 +27,8 @@
 #include <vector>
 
 #include "../src/feeder/camera_feeder.h"
+#include "../src/feeder/phone_protocol.h"
+#include "../src/feeder/phone_source.h"
 #include "../src/feeder/rtsp_url.h"
 #include "../src/feeder/screen_capture.h"
 
@@ -48,6 +52,11 @@ void Print(const tumon::FeederStatus& s) {
             }
             break;
         case tumon::FeederState::CameraProblem:
+            if (s.error == tumon::kPhoneWrongCode || s.error == tumon::kPhoneLocked) {
+                wprintf(L"The phone refused the code (0x%08X). Check TUMON_PHONE_CODE against the phone and start again.\n",
+                        static_cast<unsigned>(s.error));
+                break;
+            }
             wprintf(L"The camera could not be used (0x%08X); will try again. Check Windows privacy settings and other apps.\n",
                     static_cast<unsigned>(s.error));
             break;
@@ -69,6 +78,7 @@ int wmain(int argc, wchar_t** argv) {
     int screen = -1;
     std::wstring windowTitle;
     std::wstring address;
+    std::wstring phone;
     int seconds = 0;
     for (int i = 1; i < argc; ++i) {
         const std::wstring a = argv[i];
@@ -79,6 +89,7 @@ int wmain(int argc, wchar_t** argv) {
         else if (a == L"--screen") screen = _wtoi(next());
         else if (a == L"--window") windowTitle = next();
         else if (a == L"--rtsp") address = next();
+        else if (a == L"--phone") phone = next();
         else if (a == L"--inset") options.insetCamera = next();
         else if (a == L"--width") options.width = static_cast<UINT32>(_wtoi(next()));
         else if (a == L"--height") options.height = static_cast<UINT32>(_wtoi(next()));
@@ -92,11 +103,13 @@ int wmain(int argc, wchar_t** argv) {
             screen = -1;
             windowTitle.clear();
             address.clear();
+            phone.clear();
             break;
         }
     }
-    if (!list && options.camera.empty() && index < 0 && screen < 0 && windowTitle.empty() && address.empty()) {
-        wprintf(L"Usage: tumon_feeder.exe --list | --device NAME | --index N | --screen N | --window TITLE | --rtsp ADDRESS  [--width W --height H --fps F --seconds N --always]\n");
+    if (!list && options.camera.empty() && index < 0 && screen < 0 && windowTitle.empty() && address.empty() &&
+        phone.empty()) {
+        wprintf(L"Usage: tumon_feeder.exe --list | --device NAME | --index N | --screen N | --window TITLE | --rtsp ADDRESS | --phone HOST[:PORT]  [--width W --height H --fps F --seconds N --always]\n");
         return 64;
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)) || FAILED(MFStartup(MF_VERSION))) {
@@ -123,14 +136,27 @@ int wmain(int argc, wchar_t** argv) {
     MFShutdown();
     CoUninitialize();
 
-    if (!address.empty()) {
-        auto utf8 = [](const wchar_t* w) {
-            if (!w || !*w) return std::string();
-            std::string out(static_cast<size_t>(WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr)), '\0');
-            WideCharToMultiByte(CP_UTF8, 0, w, -1, out.data(), static_cast<int>(out.size()), nullptr, nullptr);
-            out.pop_back();
-            return out;
-        };
+    auto utf8 = [](const wchar_t* w) {
+        if (!w || !*w) return std::string();
+        std::string out(static_cast<size_t>(WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr)), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, w, -1, out.data(), static_cast<int>(out.size()), nullptr, nullptr);
+        out.pop_back();
+        return out;
+    };
+    if (!phone.empty()) {
+        wchar_t code[16] = L"";
+        GetEnvironmentVariableW(L"TUMON_PHONE_CODE", code, 16);
+        std::string host;
+        uint16_t port = 0;
+        options.url = utf8(phone.c_str());
+        options.phoneCode = utf8(code);
+        if (!tumon::ParsePhoneAddress(options.url, &host, &port) || !tumon::IsPhoneCode(options.phoneCode)) {
+            wprintf(L"Give the phone as HOST or HOST:PORT, and its six-digit code in TUMON_PHONE_CODE.\n");
+            return 2;
+        }
+        options.kind = tumon::SourceKind::Phone;
+        options.camera = L"phone";
+    } else if (!address.empty()) {
         wchar_t user[256] = L"", password[256] = L"";
         GetEnvironmentVariableW(L"TUMON_RTSP_USER", user, 256);
         GetEnvironmentVariableW(L"TUMON_RTSP_PASSWORD", password, 256);

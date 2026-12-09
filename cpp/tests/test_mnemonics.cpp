@@ -54,6 +54,12 @@ void CheckLanguage(const char* language, const tumon::Strings& t) {
         page("About", {t.aboutLabel, t.releasesButton, t.privacyButton, t.noticesButton});
     }
     CheckPage(language, "network dialog", {t.networkAddress, t.networkUser, t.networkPassword});
+    CheckPage(language, "phone dialog", {t.phoneAddress, t.phoneCode});
+    // The phone and network settings are one button whose text follows the chosen source.
+    if (Mnemonic(t.phoneButton) != Mnemonic(t.networkButton)) {
+        std::printf("FAIL: %s: the phone and network settings button need the same shortcut\n", language);
+        ++g_failures;
+    }
     CheckPage(language, "update dialog", {t.updateDownload, t.updateSkip, t.updateLater});
 }
 

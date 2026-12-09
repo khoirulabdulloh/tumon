@@ -34,6 +34,8 @@
 #include <QVBoxLayout>
 
 #include "../src/feeder/face_finder.h"
+#include "../src/feeder/phone_protocol.h"
+#include "../src/feeder/phone_source.h"
 #include "../src/feeder/pip.h"
 #include "../src/feeder/rtsp_source.h"
 #include "../src/feeder/rtsp_url.h"
@@ -103,6 +105,11 @@ void TabToChosen(QButtonGroup* group) {
         if (checked) follow();
     });
     follow();
+}
+
+// A real camera, a network camera or the phone: camera pictures (effects, background, position hints).
+bool IsCameraPicture(SourceKind kind) {
+    return kind == SourceKind::Camera || kind == SourceKind::Network || kind == SourceKind::Phone;
 }
 
 }  // namespace
@@ -261,8 +268,15 @@ QWidget* MainWindow::BuildSourceCard() {
     connect(refresh_, &QPushButton::clicked, this, [this] { RefreshSources(); });
     connect(start_, &QPushButton::clicked, this, [this] { sending_ ? StopSending() : StartSending(); });
     connect(network_, &QPushButton::clicked, this, [this] {
-        // A change takes effect at once if the network camera is being sent.
-        if (EditNetworkCamera() && sending_ && sendingKind_ == SourceKind::Network) {
+        // One button for the network camera's and the phone's settings, following the chosen source. A change takes
+        // effect at once if that source is being sent.
+        const bool phone = SelectedSource() && SelectedSource()->kind == SourceKind::Phone;
+        if (phone) {
+            if (EditPhoneCamera() && sending_ && sendingKind_ == SourceKind::Phone) {
+                if (settings_.phoneAddress.empty()) StopSending();
+                else StartSending();
+            }
+        } else if (EditNetworkCamera() && sending_ && sendingKind_ == SourceKind::Network) {
             if (settings_.networkAddress.empty()) StopSending();
             else StartSending();
         }
@@ -304,7 +318,7 @@ QWidget* MainWindow::BuildVideoPage() {
         settings_.positionHints = on;
         SaveSettings(settings_);
         UpdatePositionHints();
-        const bool camera = sendingKind_ == SourceKind::Camera || sendingKind_ == SourceKind::Network;
+        const bool camera = IsCameraPicture(sendingKind_);
         std::wstring note;  // why nothing will be heard yet
         if (on && !sending_) note = text_->positionNeedStart;
         else if (on && !camera) note = text_->positionCameraOnly;
@@ -942,7 +956,7 @@ void MainWindow::Retranslate() {
     sourceLabel_->setText(T(t.cameraLabel));
     combo_->setAccessibleName(Plain(t.cameraLabel));
     refresh_->setText(T(t.refresh));
-    network_->setText(T(t.networkButton));
+    UpdateSettingsButton();
     previewLabel_->setText(T(t.previewLabel));
     showPreview_->setText(T(t.showPreview));
     positionCheck_->setText(T(t.positionCheck));
@@ -1124,6 +1138,7 @@ const MainWindow::Source* MainWindow::SelectedSource() const {
 void MainWindow::RememberSource(const Source& source) {
     if (source.kind == SourceKind::Window) return;  // windows are not remembered: titles can hold private things
     settings_.useNetwork = source.kind == SourceKind::Network;
+    settings_.usePhone = source.kind == SourceKind::Phone;
     if (source.kind == SourceKind::Camera) {
         settings_.camera = source.label;
         settings_.screen.clear();
@@ -1142,12 +1157,13 @@ void MainWindow::RefreshSources() {
 
     std::vector<Source> sources;
     int selected = -1;
+    const bool decoded = settings_.useNetwork || settings_.usePhone;  // a network camera or the phone is chosen
     for (const std::wstring& name : ListSourceCameras()) {
-        if (!settings_.useNetwork && settings_.screen.empty() && name == settings_.camera) selected = static_cast<int>(sources.size());
+        if (!decoded && settings_.screen.empty() && name == settings_.camera) selected = static_cast<int>(sources.size());
         sources.push_back({SourceKind::Camera, name, L"", nullptr, nullptr});
     }
     // Keep showing a saved camera that is unplugged right now: the engine waits for it.
-    if (selected < 0 && !settings_.useNetwork && settings_.screen.empty() && !settings_.camera.empty()) {
+    if (selected < 0 && !decoded && settings_.screen.empty() && !settings_.camera.empty()) {
         selected = static_cast<int>(sources.size());
         sources.push_back({SourceKind::Camera, settings_.camera, L"", nullptr, nullptr});
     }
@@ -1155,11 +1171,15 @@ void MainWindow::RefreshSources() {
         if (settings_.useNetwork) selected = static_cast<int>(sources.size());
         sources.push_back({SourceKind::Network, t.sourceNetwork, L"", nullptr, nullptr});
     }
+    if (PhoneSource::Supported()) {
+        if (settings_.usePhone) selected = static_cast<int>(sources.size());
+        sources.push_back({SourceKind::Phone, t.sourcePhone, L"", nullptr, nullptr});
+    }
     int number = 0;
     for (const ScreenInfo& screen : ListScreens()) {
         wchar_t label[100];
         swprintf_s(label, screen.primary ? t.sourceMainScreen : t.sourceScreen, ++number, screen.width, screen.height);
-        if (!settings_.useNetwork && screen.device == settings_.screen) selected = static_cast<int>(sources.size());
+        if (!decoded && screen.device == settings_.screen) selected = static_cast<int>(sources.size());
         sources.push_back({SourceKind::Screen, label, screen.device, screen.monitor, nullptr});
     }
     for (const WindowInfo& window : ListWindows()) {
@@ -1179,15 +1199,15 @@ void MainWindow::RefreshSources() {
     sources_ = std::move(sources);
     RefreshInsetCameras();
     UpdateInsetControls();
-    network_->setVisible(RtspSource::Supported());
-    network_->setEnabled(SelectedSource() && SelectedSource()->kind == SourceKind::Network);
+    network_->setVisible(RtspSource::Supported() || PhoneSource::Supported());
+    UpdateSettingsButton();
     SetIcons();
     ShowStatus(false);
 }
 
 // The user chose another source, in the window or in the tray menu.
 void MainWindow::SourceChosen() {
-    network_->setEnabled(SelectedSource() && SelectedSource()->kind == SourceKind::Network);
+    UpdateSettingsButton();
     UpdateInsetControls();
     SetIcons();
     if (!SelectedSource()) return;
@@ -1203,6 +1223,65 @@ void MainWindow::SourceChosen() {
         StopSending(false);
         SayStatus(text_->statusSourceChanged, true);
     }
+}
+
+// The settings button belongs to the network camera or the phone, whichever is chosen; its text says which.
+void MainWindow::UpdateSettingsButton() {
+    const Source* source = SelectedSource();
+    const bool phone = source && source->kind == SourceKind::Phone;
+    network_->setText(T(phone ? text_->phoneButton : text_->networkButton));
+    network_->setEnabled(source && (source->kind == SourceKind::Network || phone));
+}
+
+bool MainWindow::EditPhoneCamera() {
+    const Strings& t = *text_;
+    QDialog dialog(this);
+    dialog.setWindowTitle(Plain(t.phoneTitle));
+    dialog.setMinimumWidth(440);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto field = [&](const wchar_t* label, const std::wstring& value, bool secret) {
+        auto* name = new QLabel(T(label));
+        name->setWordWrap(true);
+        auto* edit = new QLineEdit(QString::fromStdWString(value));
+        if (secret) edit->setEchoMode(QLineEdit::Password);
+        name->setBuddy(edit);
+        edit->setAccessibleName(Plain(label));
+        layout->addWidget(name);
+        layout->addWidget(edit);
+        return edit;
+    };
+    QLineEdit* address = field(t.phoneAddress, settings_.phoneAddress, false);
+    QLineEdit* code = field(t.phoneCode, settings_.phoneCode, false);  // shown: it is read off the phone, not secret
+    code->setMaxLength(static_cast<int>(kPhoneCodeLength));
+    code->setInputMethodHints(Qt::ImhDigitsOnly);
+    auto* note = Readable();
+    note->setText(T(t.phoneNote));
+    layout->addWidget(note);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    buttons->button(QDialogButtonBox::Cancel)->setText(T(t.cancel));
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+        const std::string entered = Utf8(address->text().trimmed().toStdWString());
+        std::string host;
+        uint16_t port = 0;
+        if (!entered.empty() && !ParsePhoneAddress(entered, &host, &port)) {
+            QMessageBox::warning(&dialog, Plain(t.phoneTitle), T(t.phoneBadAddress));
+            address->setFocus();
+            return;
+        }
+        if (!entered.empty() && !IsPhoneCode(Utf8(code->text().trimmed().toStdWString()))) {
+            QMessageBox::warning(&dialog, Plain(t.phoneTitle), T(t.phoneBadCode));
+            code->setFocus();
+            return;
+        }
+        dialog.accept();
+    });
+    if (dialog.exec() != QDialog::Accepted) return false;
+    settings_.phoneAddress = address->text().trimmed().toStdWString();
+    settings_.phoneCode = code->text().trimmed().toStdWString();
+    SaveSettings(settings_);
+    return true;
 }
 
 bool MainWindow::EditNetworkCamera() {
@@ -1255,7 +1334,8 @@ void MainWindow::AutoStart() {
     const Source* source = SelectedSource();
     // Only a camera starts by itself. A screen or window is shared only when the user presses Start.
     if (settings_.startSendingOnOpen && installed_ && source &&
-        (source->kind == SourceKind::Camera || (source->kind == SourceKind::Network && !settings_.networkAddress.empty()))) {
+        (source->kind == SourceKind::Camera || (source->kind == SourceKind::Network && !settings_.networkAddress.empty()) ||
+         (source->kind == SourceKind::Phone && !settings_.phoneAddress.empty()))) {
         StartSending();
     }
 }
@@ -1270,6 +1350,11 @@ void MainWindow::StartSending() {
     RememberSource(source);
 
     FeederOptions options;
+    if (source.kind == SourceKind::Phone) {
+        if (settings_.phoneAddress.empty() && (!EditPhoneCamera() || settings_.phoneAddress.empty())) return;
+        options.url = Utf8(settings_.phoneAddress);
+        options.phoneCode = Utf8(settings_.phoneCode);
+    }
     if (source.kind == SourceKind::Network) {
         if (settings_.networkAddress.empty() && (!EditNetworkCamera() || settings_.networkAddress.empty())) return;
         if (!ComposeRtspUrl(Utf8(settings_.networkAddress), Utf8(settings_.networkUser), Utf8(settings_.networkPassword),
@@ -1398,7 +1483,7 @@ void MainWindow::OnPicture(const uint8_t* yuy2, int width, int height, int strid
 
 void MainWindow::UpdatePositionHints() {
     feeder_.SetFramingHints(settings_.positionHints && FaceFinder::Supported() &&
-                            (sendingKind_ == SourceKind::Camera || sendingKind_ == SourceKind::Network));
+                            IsCameraPicture(sendingKind_));
 }
 
 void MainWindow::SayPosition(const std::wstring& message, bool announce) {
@@ -1415,7 +1500,7 @@ void MainWindow::SayPosition(const std::wstring& message, bool announce) {
 void MainWindow::CheckPosition() {
     const Strings& t = *text_;
     if (!sending_) return SayPosition(t.positionNeedStart, true);
-    if (sendingKind_ != SourceKind::Camera && sendingKind_ != SourceKind::Network) {
+    if (!IsCameraPicture(sendingKind_)) {
         return SayPosition(t.positionCameraOnly, true);
     }
     if (paused_) return SayPosition(t.positionPaused, true);
@@ -1490,11 +1575,12 @@ std::wstring MainWindow::DescribeStatus() const {
     }
     wchar_t buffer[600];
     const bool camera = sendingKind_ == SourceKind::Camera;
-    const bool network = sendingKind_ == SourceKind::Network;
+    const bool phone = sendingKind_ == SourceKind::Phone;
+    const bool network = sendingKind_ == SourceKind::Network || phone;
     switch (sending_ ? s.state : FeederState::Stopped) {
         case FeederState::Waiting:
             // A network camera that is wanted (preview or a viewer) but has no picture yet is connecting.
-            if (network && PreviewWanted()) return t.statusConnecting;
+            if (network && PreviewWanted()) return phone ? t.statusPhoneConnecting : t.statusConnecting;
             return camera || network ? t.statusWaiting : t.statusWaitingScreen;
         case FeederState::Streaming: {
             if (s.minimized) return t.statusMinimized;
@@ -1528,6 +1614,9 @@ std::wstring MainWindow::DescribeStatus() const {
             return out + corner;
         }
         case FeederState::CameraProblem:
+            if (phone && (s.error == kPhoneWrongCode || s.error == kPhoneLocked)) return t.statusPhoneWrongCode;
+            if (phone && s.error == kPhoneBusy) return t.statusPhoneBusy;
+            if (phone) return t.statusPhoneProblem;
             if (network) return t.statusNetworkProblem;
             swprintf_s(buffer, camera ? t.statusProblem : t.statusCaptureProblem, static_cast<unsigned>(s.error));
             return buffer;

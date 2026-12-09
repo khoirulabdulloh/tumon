@@ -16,6 +16,9 @@ struct Settings {
     std::wstring networkAddress;     // rtsp://host:port/path, without credentials
     std::wstring networkUser;
     std::wstring networkPassword;    // stored encrypted (DPAPI, this Windows user only)
+    bool usePhone = false;           // the Tumon phone app is the chosen source
+    std::wstring phoneAddress;       // "host" or "host:port" as shown in the phone app
+    std::wstring phoneCode;          // the six digits shown on the phone; stored encrypted like the password
     bool startSendingOnOpen = false;     // press Start automatically
     std::wstring language = L"auto";     // "auto", "en" or "id"
     std::wstring theme = L"light";       // "light", "dark" or "system"

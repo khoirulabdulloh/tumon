@@ -1,0 +1,147 @@
+#include "phone_protocol.h"
+
+#include <cstring>
+
+namespace tumon {
+
+namespace {
+
+constexpr char kMagic[8] = {'T', 'U', 'M', 'O', 'N', 'P', 'H', '1'};
+constexpr uint8_t kVersion = 1;
+
+uint32_t Read32(const uint8_t* p) {
+    return (static_cast<uint32_t>(p[0]) << 24) | (static_cast<uint32_t>(p[1]) << 16) | (static_cast<uint32_t>(p[2]) << 8) | p[3];
+}
+
+bool ParsePort(const std::string& text, uint16_t* port) {
+    if (text.empty() || text.size() > 5) return false;
+    unsigned value = 0;
+    for (char c : text) {
+        if (c < '0' || c > '9') return false;
+        value = value * 10 + static_cast<unsigned>(c - '0');
+    }
+    if (value == 0 || value > 65535) return false;
+    *port = static_cast<uint16_t>(value);
+    return true;
+}
+
+}  // namespace
+
+bool IsPhoneCode(const std::string& code) {
+    if (code.size() != kPhoneCodeLength) return false;
+    for (char c : code) {
+        if (c < '0' || c > '9') return false;
+    }
+    return true;
+}
+
+bool ParsePhoneAddress(const std::string& text, std::string* host, uint16_t* port) {
+    if (text.empty() || text.size() > 255) return false;
+    for (unsigned char c : text) {
+        if (c <= ' ' || c >= 0x7f || c == '/' || c == '@' || c == '?' || c == '#' || c == '\\') return false;
+    }
+    std::string name;
+    uint16_t number = kPhoneDefaultPort;
+    if (text[0] == '[') {  // [ipv6] or [ipv6]:port
+        const size_t close = text.find(']');
+        if (close == std::string::npos || close == 1) return false;
+        name = text.substr(1, close - 1);
+        const std::string rest = text.substr(close + 1);
+        if (!rest.empty() && (rest[0] != ':' || !ParsePort(rest.substr(1), &number))) return false;
+        for (char c : name) {
+            if (!(c == ':' || c == '.' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return false;
+        }
+    } else {
+        const size_t colon = text.find(':');
+        if (colon != std::string::npos) {
+            if (text.find(':', colon + 1) != std::string::npos) return false;  // IPv6 needs brackets
+            if (!ParsePort(text.substr(colon + 1), &number)) return false;
+            name = text.substr(0, colon);
+        } else {
+            name = text;
+        }
+        if (name.empty()) return false;
+        for (char c : name) {
+            if (!(c == '.' || c == '-' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) return false;
+        }
+    }
+    *host = name;
+    *port = number;
+    return true;
+}
+
+std::vector<uint8_t> BuildPhoneHello(const std::string& code) {
+    std::vector<uint8_t> hello(kPhoneHelloSize, 0);
+    memcpy(hello.data(), kMagic, sizeof(kMagic));
+    hello[8] = kVersion;
+    hello[9] = static_cast<uint8_t>(kPhoneCodeLength);
+    for (size_t i = 0; i < kPhoneCodeLength && i < code.size(); ++i) hello[10 + i] = static_cast<uint8_t>(code[i]);
+    return hello;
+}
+
+bool ParsePhoneReply(const uint8_t* data, size_t size, PhoneReply* reply) {
+    if (size < kPhoneReplySize || memcmp(data, kMagic, sizeof(kMagic)) != 0) return false;
+    if (data[8] > static_cast<uint8_t>(PhoneReplyStatus::Locked)) return false;
+    reply->status = static_cast<PhoneReplyStatus>(data[8]);
+    // data[9] is reserved
+    reply->width = static_cast<uint16_t>((data[10] << 8) | data[11]);
+    reply->height = static_cast<uint16_t>((data[12] << 8) | data[13]);
+    return true;
+}
+
+bool PhonePacketReader::Add(const uint8_t* data, size_t size) {
+    if (broken_) return false;
+    if (start_ > 0 && start_ == buffer_.size()) {
+        buffer_.clear();
+        start_ = 0;
+    } else if (start_ > (1u << 20)) {
+        buffer_.erase(buffer_.begin(), buffer_.begin() + static_cast<std::ptrdiff_t>(start_));
+        start_ = 0;
+    }
+    buffer_.insert(buffer_.end(), data, data + size);
+    if (buffer_.size() - start_ >= 4 && Read32(buffer_.data() + start_) > kPhoneMaxPacket) broken_ = true;
+    return !broken_;
+}
+
+bool PhonePacketReader::Next(PhonePacket* packet) {
+    if (broken_) return false;
+    const size_t available = buffer_.size() - start_;
+    if (available < kPhonePacketHeaderSize) return false;
+    const uint8_t* p = buffer_.data() + start_;
+    const uint32_t length = Read32(p);
+    if (length > kPhoneMaxPacket) {
+        broken_ = true;
+        return false;
+    }
+    if (available < kPhonePacketHeaderSize + length) return false;
+    packet->flags = p[4];
+    uint64_t time = 0;
+    for (int i = 0; i < 8; ++i) time = (time << 8) | p[5 + i];
+    packet->timestampUs = time;
+    packet->payload.assign(p + kPhonePacketHeaderSize, p + kPhonePacketHeaderSize + length);
+    start_ += kPhonePacketHeaderSize + length;
+    // A new packet header may now be complete: check its size at once.
+    if (buffer_.size() - start_ >= 4 && Read32(buffer_.data() + start_) > kPhoneMaxPacket) broken_ = true;
+    return true;
+}
+
+bool PhoneAccessUnits::Take(const PhonePacket& packet, std::vector<uint8_t>* unit) {
+    if (packet.payload.empty()) return false;  // keep-alive
+    if (packet.flags & kPhoneConfig) {
+        config_ = packet.payload;
+        return false;
+    }
+    const bool key = (packet.flags & kPhoneKeyFrame) != 0;
+    if (!key && !started_) return false;
+    if (key) {
+        if (config_.empty()) return false;  // cannot be decoded without the parameter sets
+        started_ = true;
+        unit->assign(config_.begin(), config_.end());
+        unit->insert(unit->end(), packet.payload.begin(), packet.payload.end());
+        return true;
+    }
+    unit->assign(packet.payload.begin(), packet.payload.end());
+    return true;
+}
+
+}  // namespace tumon

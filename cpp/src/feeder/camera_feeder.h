@@ -28,9 +28,10 @@ std::vector<std::wstring> ListSourceCameras();
 // True if Windows lists a camera called "Tumon Camera" (the virtual camera is installed).
 bool IsTumonCameraInstalled();
 
-enum class SourceKind { Camera, Screen, Window, Network };
+// Phone: the Tumon phone app (phone_source.h, ADR 0008). Network and Phone are both decoded camera pictures.
+enum class SourceKind { Camera, Screen, Window, Network, Phone };
 
-// Advice about where the person's face is, for camera and network-camera sources (docs/decisions/0007).
+// Advice about where the person's face is, for camera, network-camera and phone sources (docs/decisions/0007).
 struct FramingReport {
     Framing framing;
     bool asked = false;  // the answer to CheckFraming(), not a change noticed by itself
@@ -41,6 +42,8 @@ struct FeederOptions {
     HMONITOR monitor = nullptr;  // for SourceKind::Screen (see screen_capture.h)
     HWND window = nullptr;       // for SourceKind::Window
     std::string url;             // for SourceKind::Network: RTSP address, may hold the password (never logged)
+                                 // for SourceKind::Phone: the phone's address as typed ("host" or "host:port")
+    std::string phoneCode;       // for SourceKind::Phone: the six digits shown on the phone (never logged)
     // Camera: its name, or part of it, as returned by ListSourceCameras(). Otherwise: a name to show.
     std::wstring camera;
     UINT32 width = 1280;
