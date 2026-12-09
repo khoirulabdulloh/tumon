@@ -30,7 +30,8 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "The tag must look like v0.9.0" }
-          $r = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \`"$env:TAG\`")" | ConvertFrom-Json
+          # Filtered here, not with --jq: PowerShell mangles quotes inside arguments to native programs.
+          $r = gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | Where-Object tag_name -eq $env:TAG
           if (-not $r) { throw "No release $env:TAG. Make the draft first (for example with the phone APK workflow)." }
           if (-not $r.draft) { throw "Release $env:TAG is already published and cannot be changed." }
           "Draft $env:TAG targets $($r.target_commitish)"
@@ -108,7 +109,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $out = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\release"
-          $qt = [regex]::Match((Get-Content packaging/qt/get-qt.ps1 -Raw), "\`$version = '([^']+)'").Groups[1].Value
+          $qt = [regex]::Match((Get-Content packaging/qt/get-qt.ps1 -Raw), '\$version = ''([^'']+)''').Groups[1].Value
           $baseline = (Get-Content packaging/ffmpeg/vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
           $port = "$env:VCPKG_INSTALLATION_ROOT\ports\ffmpeg"
           $ff = (Get-Content "$port\vcpkg.json" -Raw | ConvertFrom-Json).'version-string'
