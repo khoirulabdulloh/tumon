@@ -42,12 +42,12 @@ Key facts that are easy to miss:
   to 2026-12-09, each with the maintainer's explicit approval; every later release needs their approval again). The published 0.8.0
   installer is the file that was installed on the build PC; releases must attach the source of Qt and FFmpeg
   ([releasing](docs/releasing.md)). CI
-  (`.github/workflows/ci.yml`) builds on Windows (Qt and FFmpeg included) and runs the CTest tests (fifteen with `TUMON_AI_DIR`, among them `pip`, `mnemonics`, `effects`, `framing`, `face_finder`, `background` and `segmenter`). Built: camera source DLL, tools, app,
+  (`.github/workflows/ci.yml`) builds on Windows (Qt and FFmpeg included) and runs the CTest tests (seventeen with `TUMON_AI_DIR`, among them `phone_protocol`, `phone_source`, `pip`, `mnemonics`, `effects`, `framing`, `face_finder`, `background` and `segmenter`). Built: camera source DLL, tools, app,
   installer. The app has a preview: it holds the camera
   open only while Start is on, the window is visible, its *Video* tab is open (from 0.4.0) and *Show preview* is ticked.
   The window (maintainer's sketch): header, tab row (Video, Presentation, Effects, Guide, Settings, About), source card,
   preview, status; light (default), dark and system themes; keep high contrast and keyboard behaviour. Screen readers: only a short Narrator
-  try by the maintainer (0.7.1 fixes); walk in `docs/testing-screen-readers.md`. Planned: phone camera. Do not describe planned things as existing. App strings go into both
+  try by the maintainer (0.7.1 fixes); walk in `docs/testing-screen-readers.md`. Phone camera: laptop side written (ADR 0008 phase 1, `phone_source.*`, `docs/phone-protocol.md`), Android app `android/` written (Kotlin, framework only, CI job `android`), neither tried on a real phone yet. Do not describe planned things as existing. App strings go into both
   tables in `cpp/app/strings.h` (English and Bahasa Indonesia).
 - **Sources (released in 0.3.0):** camera, screen or window ([ADR 0003](docs/decisions/0003-screen-and-window-sources.md)
   lists the privacy rules: never share by itself, switching or a closed window stops sending, titles not saved).

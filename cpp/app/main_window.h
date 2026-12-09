@@ -93,6 +93,8 @@ private:
     void RememberSource(const Source& source);
     void SourceChosen();
     bool EditNetworkCamera();
+    bool EditPhoneCamera();
+    void UpdateSettingsButton();
 
     void StartSending();
     void StopSending(bool announce = true);

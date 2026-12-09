@@ -2,9 +2,7 @@
 
 #ifdef TUMON_WITH_RTSP
 
-#include <algorithm>
 #include <atomic>
-#include <cmath>
 #include <mutex>
 #include <thread>
 
@@ -17,6 +15,8 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 #pragma warning(pop)
+
+#include "ffmpeg_yuy2.h"
 
 namespace tumon {
 
@@ -49,28 +49,7 @@ int Interrupt(void* opaque) { return static_cast<std::atomic<bool>*>(opaque)->lo
 }  // namespace
 
 void RtspSource::State::Publish(const AVFrame* frame, SwsContext** scaler, std::vector<uint8_t>* canvas) {
-    if (frame->width <= 0 || frame->height <= 0) return;
-    // Fit into the canvas without changing the shape. YUY2 needs an even width and even left edge.
-    const double scale = std::min(static_cast<double>(kWidth) / frame->width, static_cast<double>(kHeight) / frame->height);
-    const int width = std::clamp(static_cast<int>(std::lround(frame->width * scale)) & ~1, 2, kWidth);
-    const int height = std::clamp(static_cast<int>(std::lround(frame->height * scale)), 1, kHeight);
-    const int left = ((kWidth - width) / 2) & ~1;
-    const int top = (kHeight - height) / 2;
-
-    *scaler = sws_getCachedContext(*scaler, frame->width, frame->height, static_cast<AVPixelFormat>(frame->format), width, height,
-                                   AV_PIX_FMT_YUYV422, SWS_BILINEAR, nullptr, nullptr, nullptr);
-    if (!*scaler) return;
-
-    // Black in YUY2 is Y=16, U=V=128.
-    canvas->resize(static_cast<size_t>(kWidth) * kHeight * 2);
-    for (size_t i = 0; i < canvas->size(); i += 2) {
-        (*canvas)[i] = 16;
-        (*canvas)[i + 1] = 128;
-    }
-    uint8_t* planes[4] = {canvas->data() + static_cast<size_t>(top) * kWidth * 2 + static_cast<size_t>(left) * 2, nullptr, nullptr, nullptr};
-    const int strides[4] = {kWidth * 2, 0, 0, 0};
-    sws_scale(*scaler, frame->data, frame->linesize, 0, frame->height, planes, strides);
-
+    if (!FitFrameToYuy2(frame, scaler, kWidth, kHeight, canvas)) return;
     std::lock_guard<std::mutex> hold(lock);
     latest = *canvas;
     fresh = true;

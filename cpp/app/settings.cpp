@@ -91,6 +91,9 @@ Settings LoadSettings() {
     s.networkAddress = ReadString(key, L"NetworkAddress", s.networkAddress);
     s.networkUser = ReadString(key, L"NetworkUser", s.networkUser);
     s.networkPassword = ReadSecret(key, L"NetworkPassword");
+    s.usePhone = ReadBool(key, L"UsePhone", s.usePhone);
+    s.phoneAddress = ReadString(key, L"PhoneAddress", s.phoneAddress);
+    s.phoneCode = ReadSecret(key, L"PhoneCode");
     s.startSendingOnOpen = ReadBool(key, L"StartSendingOnOpen", s.startSendingOnOpen);
     s.language = ReadString(key, L"Language", s.language);
     s.theme = ReadString(key, L"Theme", s.theme);
@@ -131,6 +134,9 @@ void SaveSettings(const Settings& s) {
     WriteString(key, L"NetworkAddress", s.networkAddress);
     WriteString(key, L"NetworkUser", s.networkUser);
     WriteSecret(key, L"NetworkPassword", s.networkPassword);
+    WriteBool(key, L"UsePhone", s.usePhone);
+    WriteString(key, L"PhoneAddress", s.phoneAddress);
+    WriteSecret(key, L"PhoneCode", s.phoneCode);
     WriteBool(key, L"StartSendingOnOpen", s.startSendingOnOpen);
     WriteString(key, L"Language", s.language);
     WriteString(key, L"Theme", s.theme);

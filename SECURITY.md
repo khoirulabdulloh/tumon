@@ -25,7 +25,11 @@ reasonable time before disclosing.
 - **Network cameras** make the app read data from the network with FFmpeg. It runs in the app, not in
   the camera service; it connects only to the address you type; keep it updated. The video and the password cross
   your network unencrypted (plain RTSP).
-- **Phone streaming (planned)** opens a local-network listener. It must authenticate the phone, avoid
-  accepting video from strangers on the same network and never expose a port to the internet.
+- **Phone camera (from the next release, with the Tumon phone app in `android/`; not yet tried on a real phone)**: the phone app listens on a
+  local-network port only while *Start* is on in it, and sends video only to a laptop that gives the six-digit code
+  shown on the phone (three wrong codes lock it for 30 seconds). Tumon connects only to the address you type and
+  decodes the stream with FFmpeg in the app. Version 1 of the [protocol](docs/phone-protocol.md) is **not
+  encrypted**: the code and the video cross your network in the clear. TLS with remembered certificates is planned
+  (ADR 0008, phase 2). Never forward the phone's port to the internet.
 
 See also [PRIVACY.md](PRIVACY.md).

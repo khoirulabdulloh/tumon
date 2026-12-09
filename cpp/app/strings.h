@@ -151,6 +151,20 @@ struct Strings {
     const wchar_t* positionPaused;
     const wchar_t* positionCameraOnly;
     const wchar_t* positionWaiting;  // "keep telling me" while the camera is not on
+
+    // The Tumon phone app (ADR 0008).
+    const wchar_t* sourcePhone;
+    const wchar_t* phoneButton;  // same shortcut letter as networkButton: they are the same button
+    const wchar_t* phoneTitle;
+    const wchar_t* phoneAddress;
+    const wchar_t* phoneCode;
+    const wchar_t* phoneNote;
+    const wchar_t* phoneBadAddress;
+    const wchar_t* phoneBadCode;
+    const wchar_t* statusPhoneConnecting;
+    const wchar_t* statusPhoneProblem;
+    const wchar_t* statusPhoneWrongCode;
+    const wchar_t* statusPhoneBusy;
 };
 
 inline const Strings kEnglish = {
@@ -313,6 +327,23 @@ inline const Strings kEnglish = {
     L"Video is paused. Resume it to check your position.",
     L"Position hints work when the video source is a camera or a network camera.",
     L"Hints come while the camera is on: show the preview, or start video in TeamTalk.",
+
+    L"Phone camera (Tumon app)",
+    L"Phone camera setti&ngs...",
+    L"Phone camera",
+    L"&Address of the phone, as the Tumon phone app shows it (for example 192.168.1.23):",
+    L"Pairing &code (the six digits shown on the phone):",
+    L"Over USB: turn on USB tethering on the phone and type the address the phone app shows, or run "
+    L"adb forward tcp:47810 tcp:47810 and type 127.0.0.1. The code is stored encrypted for your Windows user. "
+    L"In this version the video between the phone and this PC is not encrypted: use it only on a network you trust.",
+    L"Type the phone's address as the phone app shows it, for example 192.168.1.23 or 192.168.1.23:47810.",
+    L"The code is the six digits shown in the Tumon phone app.",
+    L"Connecting to the phone... If you have not yet, press Start in the Tumon app on the phone.",
+    L"The phone cannot be reached. Tumon will try again. Check that the Tumon app on the phone is started, that the "
+    L"phone and this PC are on the same network (or the USB cable is connected), and the address.",
+    L"The phone refused the code, so Tumon stopped trying. Open Phone camera settings, type the six digits shown on "
+    L"the phone, and press OK.",
+    L"The phone is sending to another computer. Stop it there first; Tumon will try again.",
 };
 
 inline const Strings kIndonesian = {
@@ -475,6 +506,23 @@ inline const Strings kIndonesian = {
     L"Video sedang dijeda. Lanjutkan dulu untuk memeriksa posisi.",
     L"Petunjuk posisi bekerja bila sumber videonya kamera atau kamera jaringan.",
     L"Petunjuk muncul selama kamera menyala: tampilkan pratinjau, atau mulai video di TeamTalk.",
+
+    L"Kamera HP (aplikasi Tumon)",
+    L"Pe&ngaturan kamera HP...",
+    L"Kamera HP",
+    L"&Alamat HP, seperti yang tertera di aplikasi Tumon di HP (misalnya 192.168.1.23):",
+    L"&Kode pasangan (enam angka yang tampil di HP):",
+    L"Lewat USB: nyalakan tethering USB di HP lalu ketik alamat yang tertera di aplikasi HP, atau jalankan "
+    L"adb forward tcp:47810 tcp:47810 lalu ketik 127.0.0.1. Kode disimpan terenkripsi untuk pengguna Windows Anda. "
+    L"Di versi ini video antara HP dan PC ini belum dienkripsi: pakai hanya di jaringan yang Anda percaya.",
+    L"Ketik alamat HP seperti yang tertera di aplikasi HP, misalnya 192.168.1.23 atau 192.168.1.23:47810.",
+    L"Kodenya adalah enam angka yang tampil di aplikasi Tumon di HP.",
+    L"Menghubungi HP... Bila belum, tekan Mulai di aplikasi Tumon di HP.",
+    L"HP tidak dapat dihubungi. Tumon akan mencoba lagi. Pastikan aplikasi Tumon di HP sudah dimulai, HP dan PC ini "
+    L"ada di jaringan yang sama (atau kabel USB tersambung), dan alamatnya benar.",
+    L"HP menolak kodenya, jadi Tumon berhenti mencoba. Buka Pengaturan kamera HP, ketik enam angka yang tampil di HP, "
+    L"lalu tekan OK.",
+    L"HP sedang mengirim ke komputer lain. Hentikan dulu di sana; Tumon akan mencoba lagi.",
 };
 
 }  // namespace tumon

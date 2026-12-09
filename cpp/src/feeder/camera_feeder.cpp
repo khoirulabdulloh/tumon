@@ -14,6 +14,7 @@
 #include "../channel/frame_channel.h"
 #include "background.h"
 #include "face_finder.h"
+#include "phone_source.h"
 #include "rtsp_source.h"
 #include "screen_capture.h"
 #include "segmenter.h"
@@ -520,8 +521,13 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
     Camera camera;
     ScreenCapture capture;  // used instead of the camera for a screen or window
     RtspSource network;     // used for a network camera
-    const bool isNetwork = options.kind == SourceKind::Network;
+    PhoneSource phone;      // used for the phone app
+    const bool isPhone = options.kind == SourceKind::Phone;
+    // A network camera or the phone: decoded camera pictures that arrive in their own rhythm.
+    const bool isNetwork = options.kind == SourceKind::Network || isPhone;
     bool announced = false;  // the network camera delivered its first picture
+    // The phone refused the code: trying again would only lock it, so wait until the user starts again.
+    HRESULT phoneRefused = S_OK;
     Pacer pacer;
     // Remember who owns the chosen window. Windows reuses window handles, so once it is closed nothing else may be
     // captured in its place.
@@ -614,7 +620,9 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
         if (channel.IsOpen() && channel.Write(data, w, h, stride)) ++status.sent;
         if (preview) options.onPicture(data, w, h, stride);
     };
-    auto sourceOpen = [&]() { return isCamera ? camera.IsOpen() : isNetwork ? network.IsOpen() : capture.IsOpen(); };
+    auto sourceOpen = [&]() {
+        return isCamera ? camera.IsOpen() : isPhone ? phone.IsOpen() : isNetwork ? network.IsOpen() : capture.IsOpen();
+    };
     auto closeSource = [&]() {
         inset.Stop();  // the small camera is on only while the main source is
         hints.Reset();  // when the camera comes on again, the position is said again
@@ -622,6 +630,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
         camera.Close();
         capture.Close();
         network.Close();
+        phone.Close();
     };
     uint64_t sentAtLastReport = 0;
     ULONGLONG lastReport = GetTickCount64();
@@ -705,6 +714,9 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
             HRESULT hr = S_OK;
             if (isCamera) {
                 hr = OpenCamera(options, &camera, &missing);
+            } else if (isPhone) {
+                hr = FAILED(phoneRefused) ? phoneRefused : phone.Open(options.url, options.phoneCode);
+                announced = false;
             } else if (isNetwork) {
                 hr = network.Open(options.url);
                 announced = false;
@@ -740,8 +752,8 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
             // A screen gives a picture only when something changes, and a network camera has its own rhythm, so send
             // the latest one at a steady 30 per second; otherwise Tumon Camera would think the feeder had stopped.
             bool changed = false;
-            hr = isNetwork ? network.Update(&changed) : capture.Update(&changed);
-            const std::vector<uint8_t>& picture = isNetwork ? network.Picture() : capture.Picture();
+            hr = isPhone ? phone.Update(&changed) : isNetwork ? network.Update(&changed) : capture.Update(&changed);
+            const std::vector<uint8_t>& picture = isPhone ? phone.Picture() : isNetwork ? network.Picture() : capture.Picture();
             if (useInset && SUCCEEDED(hr) && !inset.Running()) inset.Start(options.insetCamera);
             if (isNetwork && SUCCEEDED(hr) && !picture.empty() && !announced) {
                 announced = true;
@@ -749,6 +761,9 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
             }
             if (SUCCEEDED(hr) && !picture.empty()) {
                 constexpr int w = ScreenCapture::kWidth, h = ScreenCapture::kHeight;
+                static_assert(RtspSource::kWidth == w && RtspSource::kHeight == h && PhoneSource::kWidth == w &&
+                                  PhoneSource::kHeight == h,
+                              "every decoded source gives pictures of the screen size");
                 if (isNetwork && !useInset) {
                     deliverCamera(picture.data(), w, h, w * 2, preview);
                 } else {
@@ -791,6 +806,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
         if (FAILED(hr)) {
             framingAsked_ = false;
             closeSource();
+            if (isPhone && (hr == kPhoneWrongCode || hr == kPhoneLocked)) phoneRefused = hr;
             status.error = hr;
             enter(windowGone() ? FeederState::CameraMissing : FeederState::CameraProblem);
             pause(500);
