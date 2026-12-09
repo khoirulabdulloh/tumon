@@ -41,8 +41,10 @@ class PhoneProtocolTest {
 
     @Test
     fun header() {
-        val h = PhoneProtocol.header(0x01020304, PhoneProtocol.FLAG_KEY_FRAME, 33333)
-        assertArrayEquals(byteArrayOf(1, 2, 3, 4, 2, 0, 0, 0, 0, 0, 0, 0x82.toByte(), 0x35), h)
+        val h = PhoneProtocol.header(0x00010203, PhoneProtocol.FLAG_KEY_FRAME, 33333)
+        assertArrayEquals(byteArrayOf(0, 1, 2, 3, 2, 0, 0, 0, 0, 0, 0, 0x82.toByte(), 0x35), h)
+        // Larger than one coded picture may be: refused.
+        assertTrue(runCatching { PhoneProtocol.header(PhoneProtocol.MAX_PACKET + 1, 0, 0) }.isFailure)
     }
 
     @Test
