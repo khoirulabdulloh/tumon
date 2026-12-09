@@ -100,8 +100,9 @@ cameras but not pure DirectShow filters, and a listed camera must **start** with
   in Tumon (address typed by hand, [protocol](docs/phone-protocol.md)) and the phone app (`android/`, first version);
   not tried together on a real phone yet. Discovery: the phone announces itself (mDNS) and Tumon's *Find phones* lists
   it; not tried on a real network yet.
-- [ ] USB connection through adb port forwarding. The phone app explains USB tethering and `adb forward`; not tried on
-  a real phone yet.
+- [ ] USB connection through adb port forwarding. Written: *Connect over USB* in Tumon's phone camera settings and
+  `tumon_feeder --phone-usb` find adb and run `adb forward`; not tried on a real phone yet. Bundling adb with Tumon is
+  not planned (it is a large separate download with its own licence terms).
 - [ ] Protocol decision recorded as an ADR (H.264 vs MJPEG, latency target, encryption): proposed in
   [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md), waiting for the maintainer's acceptance.
 - [ ] iPhone app (stretch).

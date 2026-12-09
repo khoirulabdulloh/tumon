@@ -8,6 +8,10 @@ All notable changes to Tumon are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Phone camera over USB** (ADR 0008 phase 2, part 3; not yet tried with a real phone): *Connect over USB* in the
+  phone camera settings finds Android's `adb` (PATH or the Android SDK folder), runs `adb forward tcp:47810
+  tcp:47810` and fills in `127.0.0.1`; the outcome (no adb, no phone, phone has not allowed this PC, several phones)
+  is said in words. Also `tumon_feeder --phone-usb`. Needs USB debugging on the phone; adb is not bundled.
 - **Encrypted phone connection with pairing** (ADR 0008 phase 2, part 2; not yet tried with a real phone): protocol
   version 2 runs inside TLS. The phone app makes an EC key once in the Android Keystore with a self-signed
   certificate; Tumon (Schannel, `tls_client.*`) remembers its SHA-256 fingerprint after the first right code and

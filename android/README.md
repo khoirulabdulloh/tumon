@@ -17,8 +17,10 @@ Not released: the APK from CI is a debug build.
 5. The camera turns on only while the laptop is connected; the phone vibrates once when it connects and three times
    when it goes. **Stop** ends everything.
 
-Over USB: turn on **USB tethering** and type the address shown, or run `adb forward tcp:47810 tcp:47810` and type
-`127.0.0.1`.
+Over USB: turn on **USB debugging** in the phone's developer options, connect the cable, allow the computer on the
+phone, and press *Connect over USB* in Tumon's phone camera settings (it runs `adb forward tcp:47810 tcp:47810` and
+fills in `127.0.0.1`; Tumon needs Android's platform tools, `adb`, on PATH or in the Android SDK folder). Without
+adb, turn on **USB tethering** and type the address shown.
 
 The picture comes in the camera's own orientation (landscape): stand the phone sideways, or use *Turn* on Tumon's
 *Effects* tab. For the front camera, *Mirror* is there too.

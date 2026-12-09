@@ -13,7 +13,11 @@ TLS; it was never released and is no longer accepted by either side.
 - The phone listens on TCP port **47810** (the user may change it; Tumon accepts `host:port`) while *Start* is on in
   the phone app, and only then. Tumon connects. One laptop at a time.
 - Over USB the same connection is used: with USB tethering the phone has an address on the cable's network; with
-  `adb forward tcp:47810 tcp:47810` Tumon connects to `127.0.0.1`.
+  `adb forward tcp:47810 tcp:47810` Tumon connects to `127.0.0.1`. Tumon's *Connect over USB* button
+  (`cpp/src/feeder/phone_usb.*`) finds `adb.exe` (PATH, `ANDROID_HOME`, `ANDROID_SDK_ROOT`,
+  `%LOCALAPPDATA%\Android\Sdk\platform-tools`), runs that command and fills in the address. The forwarding lasts
+  until the cable is pulled or adb's server stops; press the button again then. TLS and pairing are the same as on
+  Wi-Fi, so a paired phone stays paired over USB.
 - All numbers are big-endian.
 
 ## TLS and pairing (version 2)

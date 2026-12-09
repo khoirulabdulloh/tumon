@@ -187,4 +187,15 @@ bool PhoneAccessUnits::Take(const PhonePacket& packet, std::vector<uint8_t>* uni
     return true;
 }
 
+AdbOutcome ClassifyAdbForward(int exitCode, const std::string& output) {
+    if (exitCode == 0) return AdbOutcome::Ok;
+    std::string lower;
+    for (char c : output) lower += static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+    auto has = [&](const char* text) { return lower.find(text) != std::string::npos; };
+    if (has("unauthorized")) return AdbOutcome::NotAllowed;  // the phone has not allowed this computer yet
+    if (has("more than one")) return AdbOutcome::ManyPhones;
+    if (has("no devices") || has("device offline") || has("not found")) return AdbOutcome::NoPhone;
+    return AdbOutcome::Failed;
+}
+
 }  // namespace tumon

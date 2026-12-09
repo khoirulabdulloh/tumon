@@ -149,6 +149,15 @@ int main() {
 
     Check(FingerprintHex({0x00, 0x0f, 0xa5, 0xff}) == "000fa5ff", "fingerprint in hex");
 
+    Check(ClassifyAdbForward(0, "47810\n") == AdbOutcome::Ok, "adb forward worked");
+    Check(ClassifyAdbForward(1, "adb.exe: error: no devices/emulators found\n") == AdbOutcome::NoPhone, "no phone");
+    Check(ClassifyAdbForward(1, "error: device offline") == AdbOutcome::NoPhone, "phone offline");
+    Check(ClassifyAdbForward(1, "adb.exe: error: device unauthorized.\nThis adb server's $ADB_VENDOR_KEYS is not set") ==
+              AdbOutcome::NotAllowed, "phone has not allowed this computer");
+    Check(ClassifyAdbForward(1, "adb.exe: error: more than one device/emulator") == AdbOutcome::ManyPhones,
+          "several phones");
+    Check(ClassifyAdbForward(1, "cannot bind listener: Address already in use") == AdbOutcome::Failed, "other failure");
+
     if (g_failures == 0) std::printf("All phone protocol checks passed.\n");
     return g_failures == 0 ? 0 : 1;
 }
