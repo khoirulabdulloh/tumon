@@ -9,5 +9,5 @@ This project exists partly to serve blind and low-vision users, so we especially
 treat accessibility reports as high priority, not as feature requests.
 
 To report a conduct problem, use GitHub's private
-[security reporting](https://github.com/SkillsHUB-Electronics/tumon/security) form and say it is a
+[security reporting](https://github.com/khoirulabdulloh/tumon/security) form and say it is a
 conduct report. The maintainers will handle it confidentially.

@@ -63,4 +63,4 @@ report LGPL with no `--enable-gpl` or `--enable-nonfree` ([ADR 0004](decisions/0
 
 [Semantic Versioning](https://semver.org/): a new feature or visible change bumps the minor version (0.1.0 → 0.2.0), a
 fix bumps the patch version (0.2.0 → 0.2.1). 1.0.0 will mark the end of the early versions. Published releases are listed on
-the [releases page](https://github.com/SkillsHUB-Electronics/tumon/releases).
+the [releases page](https://github.com/khoirulabdulloh/tumon/releases).

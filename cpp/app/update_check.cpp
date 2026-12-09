@@ -17,7 +17,7 @@ namespace {
 constexpr int kTimeout = 5000;          // milliseconds for each step
 constexpr int kLargest = 1024 * 1024;   // an answer is a few kilobytes
 constexpr wchar_t kHost[] = L"api.github.com";
-constexpr wchar_t kPath[] = L"/repos/SkillsHUB-Electronics/tumon/releases/latest";
+constexpr wchar_t kPath[] = L"/repos/khoirulabdulloh/tumon/releases/latest";
 
 struct CloseInternet {
     void operator()(void* handle) const { WinHttpCloseHandle(handle); }
@@ -66,7 +66,7 @@ bool FetchLatestVersion(Version* latest) {
 
 std::wstring ReleasePage(const Version& version) {
     const std::string number = ToString(version);
-    return L"https://github.com/SkillsHUB-Electronics/tumon/releases/tag/v" + std::wstring(number.begin(), number.end());
+    return L"https://github.com/khoirulabdulloh/tumon/releases/tag/v" + std::wstring(number.begin(), number.end());
 }
 
 }  // namespace tumon

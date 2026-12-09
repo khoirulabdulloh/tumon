@@ -13,23 +13,23 @@
   Tumon takes the picture from your laptop camera, a screen, a window or a network camera and presents it as a camera called
   <i>Tumon Camera</i>. <b>TeamTalk 5</b> lists it and fills in its resolution list, so there is no
   "custom video format" to type.<br>
-  <i>By SkillsHUB Electronics. Sister project of <a href="https://github.com/SkillsHUB-Electronics/tapis">Tapis</a>, the microphone noise filter.</i>
+  <i>By SkillsHUB Electronics. Sister project of <a href="https://github.com/khoirulabdulloh/tapis">Tapis</a>, the microphone noise filter.</i>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SkillsHUB-Electronics/tumon/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/SkillsHUB-Electronics/tumon?include_prereleases&style=flat-square&color=1f6feb&label=release"></a>
-  <a href="https://github.com/SkillsHUB-Electronics/tumon/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/SkillsHUB-Electronics/tumon/ci.yml?style=flat-square&label=CI"></a>
+  <a href="https://github.com/khoirulabdulloh/tumon/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/khoirulabdulloh/tumon?include_prereleases&style=flat-square&color=1f6feb&label=release"></a>
+  <a href="https://github.com/khoirulabdulloh/tumon/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/khoirulabdulloh/tumon/ci.yml?style=flat-square&label=CI"></a>
   <img alt="Runs on Windows 11" src="https://img.shields.io/badge/runs%20on-Windows%2011-0f62c9?style=flat-square&logo=windows&logoColor=white">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f6feb?style=flat-square"></a>
   <br>
   <img alt="Written in C++17" src="https://img.shields.io/badge/written%20in-C%2B%2B17-0f62c9?style=flat-square&logo=cplusplus&logoColor=white">
   <img alt="Offers YUY2 video" src="https://img.shields.io/badge/video-YUY2%20%C2%B7%20up%20to%201280%C3%97720-1f6feb?style=flat-square">
   <img alt="English and Bahasa Indonesia" src="https://img.shields.io/badge/interface-English%20%C2%B7%20Bahasa%20Indonesia-0f62c9?style=flat-square">
-  <a href="https://github.com/SkillsHUB-Electronics/tumon/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/SkillsHUB-Electronics/tumon/total?style=flat-square&color=1f6feb"></a>
+  <a href="https://github.com/khoirulabdulloh/tumon/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/khoirulabdulloh/tumon/total?style=flat-square&color=1f6feb"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SkillsHUB-Electronics/tumon/releases"><img alt="Download for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-0f62c9?style=for-the-badge&logo=windows&logoColor=white" height="40"></a>
+  <a href="https://github.com/khoirulabdulloh/tumon/releases"><img alt="Download for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-0f62c9?style=for-the-badge&logo=windows&logoColor=white" height="40"></a>
 </p>
 
 > **Early version.** Tried on one Windows 11 PC with TeamTalk 5.23 and its built-in camera. The installer is **not
@@ -95,7 +95,7 @@ Details for each release are in the [changelog](CHANGELOG.md); what comes next i
 
 ## Install
 
-1. Download **`Tumon-Setup-<version>.exe`** from the [releases page](https://github.com/SkillsHUB-Electronics/tumon/releases).
+1. Download **`Tumon-Setup-<version>.exe`** from the [releases page](https://github.com/khoirulabdulloh/tumon/releases).
 2. Run it (administrator). The installer is not code-signed, so Windows SmartScreen may warn: compare the file's
    SHA-256 with the one on the release page, then choose *More info* and *Run anyway*.
 3. Open **Tumon**, choose a source, press **Start**.
@@ -110,7 +110,7 @@ Needs Visual Studio 2022 Build Tools (C++ and the Windows 11 SDK), CMake and, fo
 ([docs/building.md](docs/building.md)). Build outside synced folders:
 
 ```powershell
-git clone https://github.com/SkillsHUB-Electronics/tumon
+git clone https://github.com/khoirulabdulloh/tumon
 cd tumon
 cmake -S cpp -B $env:USERPROFILE\build\tumon -G "Visual Studio 17 2022" -A x64
 cmake --build $env:USERPROFILE\build\tumon --config Release
@@ -147,7 +147,7 @@ phone as a camera. Details: [ROADMAP.md](ROADMAP.md).
 ## Contributing
 
 Bug reports, feature ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md),
-use the [issue templates](https://github.com/SkillsHUB-Electronics/tumon/issues/new/choose), and report security
+use the [issue templates](https://github.com/khoirulabdulloh/tumon/issues/new/choose), and report security
 problems privately as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md). AI agents: start with [AGENTS.md](AGENTS.md).
 
@@ -162,5 +162,5 @@ Tumon works with or was compared against.
 
 <p align="center">
   <img src="assets/logo/tumon-icon.png" width="28" alt=""><br>
-  <sub>Made by <a href="https://github.com/SkillsHUB-Electronics">SkillsHUB Electronics</a>.</sub>
+  <sub>Made by <a href="https://github.com/khoirulabdulloh">SkillsHUB Electronics</a>.</sub>
 </p>

@@ -7,8 +7,8 @@ Read it first, then [CHANGELOG.md](CHANGELOG.md) for what changed recently and
 Key facts that are easy to miss:
 
 - **The app is called Tumon.** It is a Windows virtual camera by SkillsHUB Electronics, sister project of
-  [Tapis](https://github.com/SkillsHUB-Electronics/tapis) (microphone noise filter). Repository:
-  `SkillsHUB-Electronics/tumon`. Default branch: `main`.
+  [Tapis](https://github.com/khoirulabdulloh/tapis) (microphone noise filter). Repository:
+  `khoirulabdulloh/tumon`. Default branch: `main`.
 - **The goal is that TeamTalk 5 lists and opens the camera** (and also fixes laptop cameras TeamTalk cannot open).
   What TeamTalk needs is **not fully known**. Working model (2026-11-23, from a TeamTalk device-list screenshot,
   user reports and the [device probe](docs/research/probe-results-2026-11-23.md)), in two stages:
