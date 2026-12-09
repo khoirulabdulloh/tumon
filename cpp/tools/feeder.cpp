@@ -9,6 +9,7 @@
 //   ... --inset NAME                                with a screen, window or network source: camera NAME in the corner
 //   tumon_feeder.exe --rtsp rtsp://HOST/PATH        network camera; user and password from the environment
 //                                                   variables TUMON_RTSP_USER and TUMON_RTSP_PASSWORD
+//   tumon_feeder.exe --find-phones                  list the Tumon phones announcing themselves on the network
 //   tumon_feeder.exe --phone HOST[:PORT]            the Tumon phone app; the six-digit code shown on the phone
 //                                                   from the environment variable TUMON_PHONE_CODE
 //   options: --width W --height H --fps F           preferred picture (default 1280x720 at 30)
@@ -27,6 +28,7 @@
 #include <vector>
 
 #include "../src/feeder/camera_feeder.h"
+#include "../src/feeder/phone_finder.h"
 #include "../src/feeder/phone_protocol.h"
 #include "../src/feeder/phone_source.h"
 #include "../src/feeder/rtsp_url.h"
@@ -83,6 +85,12 @@ int wmain(int argc, wchar_t** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::wstring a = argv[i];
         auto next = [&]() -> const wchar_t* { return i + 1 < argc ? argv[++i] : L""; };
+        if (a == L"--find-phones") {
+            const std::vector<tumon::FoundPhone> phones = tumon::FindPhones(3000);
+            if (phones.empty()) wprintf(L"No phone found. Press Start in the Tumon app on the phone.\n");
+            for (const tumon::FoundPhone& p : phones) wprintf(L"%hs  %hs\n", p.address.c_str(), p.name.c_str());
+            return 0;
+        }
         if (a == L"--list") list = true;
         else if (a == L"--device") options.camera = next();
         else if (a == L"--index") index = _wtoi(next());
@@ -109,7 +117,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (!list && options.camera.empty() && index < 0 && screen < 0 && windowTitle.empty() && address.empty() &&
         phone.empty()) {
-        wprintf(L"Usage: tumon_feeder.exe --list | --device NAME | --index N | --screen N | --window TITLE | --rtsp ADDRESS | --phone HOST[:PORT]  [--width W --height H --fps F --seconds N --always]\n");
+        wprintf(L"Usage: tumon_feeder.exe --list | --device NAME | --index N | --screen N | --window TITLE | --rtsp ADDRESS | --phone HOST[:PORT] | --find-phones  [--width W --height H --fps F --seconds N --always]\n");
         return 64;
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)) || FAILED(MFStartup(MF_VERSION))) {

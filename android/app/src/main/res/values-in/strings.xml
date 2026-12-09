@@ -28,4 +28,5 @@
     <string name="notification_channel">Mengirim kamera</string>
     <string name="notification_waiting">Menunggu Tumon di laptop</string>
     <string name="notification_sending">Kamera menyala: mengirim ke %1$s</string>
+    <string name="service_name">Tumon - %1$s</string>
 </resources>

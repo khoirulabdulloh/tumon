@@ -8,6 +8,10 @@ All notable changes to Tumon are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Find phones** (ADR 0008 phase 2, part 1; not yet tried with a real phone): the phone app announces itself on the
+  local network (DNS-SD over mDNS, `_tumon-camera._tcp`, named after the phone model) while Start is on, and
+  *Phone camera settings...* in Tumon has a *Find phones* button that lists the phones heard; choosing one fills in
+  the address, and the result is said by the screen reader. Also `tumon_feeder --find-phones`.
 - **Tumon phone app for Android, first version** (`android/`, ADR 0008 phase 1; built and unit-tested in CI, not yet
   tried on a real phone, not released): Start/Stop, the phone's address and a six-digit pairing code (three wrong
   codes lock it for 30 seconds), front or back camera, hardware H.264 at 1280x720, 30 per second, low latency; the

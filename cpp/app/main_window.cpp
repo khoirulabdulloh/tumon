@@ -15,6 +15,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
@@ -34,6 +35,7 @@
 #include <QVBoxLayout>
 
 #include "../src/feeder/face_finder.h"
+#include "../src/feeder/phone_finder.h"
 #include "../src/feeder/phone_protocol.h"
 #include "../src/feeder/phone_source.h"
 #include "../src/feeder/pip.h"
@@ -1251,6 +1253,61 @@ bool MainWindow::EditPhoneCamera() {
         return edit;
     };
     QLineEdit* address = field(t.phoneAddress, settings_.phoneAddress, false);
+    // Phones that announce themselves on the network: choosing one fills in the address.
+    auto* find = new QPushButton(T(t.phoneFind));
+    find->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    layout->addWidget(find);
+    auto* foundLabel = new QLabel(T(t.phoneFoundLabel));
+    auto* found = new QListWidget;
+    found->setAccessibleName(Plain(t.phoneFoundLabel));
+    found->setMaximumHeight(110);
+    foundLabel->setBuddy(found);
+    foundLabel->setVisible(false);
+    found->setVisible(false);
+    layout->addWidget(foundLabel);
+    layout->addWidget(found);
+    auto* searchNote = Readable();
+    searchNote->setVisible(false);
+    layout->addWidget(searchNote);
+    auto say = [this, searchNote](const wchar_t* text) {
+        searchNote->setText(T(text));
+        searchNote->setAccessibleName(searchNote->text());
+        searchNote->setVisible(true);
+        QAccessibleAnnouncementEvent event(this, searchNote->text());
+        QAccessible::updateAccessibility(&event);
+    };
+    QPointer<QDialog> alive(&dialog);
+    connect(find, &QPushButton::clicked, &dialog, [=, &t] {
+        find->setEnabled(false);
+        say(t.phoneSearching);
+        std::thread([=, &t] {
+            std::vector<FoundPhone> phones = FindPhones(3000);
+            QMetaObject::invokeMethod(qApp, [=, &t] {
+                if (!alive) return;  // the dialog was closed meanwhile
+                find->setEnabled(true);
+                found->clear();
+                for (const FoundPhone& phone : phones) {
+                    auto* item = new QListWidgetItem(QString::fromStdString(phone.name + "  (" + phone.address + ")"));
+                    item->setData(Qt::UserRole, QString::fromStdString(phone.address));
+                    found->addItem(item);
+                }
+                foundLabel->setVisible(!phones.empty());
+                found->setVisible(!phones.empty());
+                if (phones.empty()) {
+                    say(t.phoneNoneFound);
+                    return;
+                }
+                wchar_t text[200];
+                swprintf_s(text, t.phoneFoundCount, static_cast<int>(phones.size()));
+                say(text);
+                found->setCurrentRow(0);
+                found->setFocus();
+            }, Qt::QueuedConnection);
+        }).detach();
+    });
+    connect(found, &QListWidget::currentItemChanged, &dialog, [address](QListWidgetItem* item) {
+        if (item) address->setText(item->data(Qt::UserRole).toString());
+    });
     QLineEdit* code = field(t.phoneCode, settings_.phoneCode, false);  // shown: it is read off the phone, not secret
     code->setMaxLength(static_cast<int>(kPhoneCodeLength));
     code->setInputMethodHints(Qt::ImhDigitsOnly);

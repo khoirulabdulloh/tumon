@@ -98,7 +98,8 @@ cameras but not pure DirectShow filters, and a listed camera must **start** with
 
 - [ ] Android app streaming over Wi-Fi, discovery on the local network. Phase 1 written: the *Phone camera* source
   in Tumon (address typed by hand, [protocol](docs/phone-protocol.md)) and the phone app (`android/`, first version);
-  not tried together on a real phone yet. Discovery (mDNS) is phase 2.
+  not tried together on a real phone yet. Discovery: the phone announces itself (mDNS) and Tumon's *Find phones* lists
+  it; not tried on a real network yet.
 - [ ] USB connection through adb port forwarding. The phone app explains USB tethering and `adb forward`; not tried on
   a real phone yet.
 - [ ] Protocol decision recorded as an ADR (H.264 vs MJPEG, latency target, encryption): proposed in

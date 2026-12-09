@@ -70,6 +70,39 @@ bool ParsePhoneAddress(const std::string& text, std::string* host, uint16_t* por
     return true;
 }
 
+std::string PhoneNameFromInstance(const std::string& instance) {
+    // Case does not matter in DNS names; a final dot may be there or not.
+    std::string low = instance;
+    for (char& c : low) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    if (!low.empty() && low.back() == '.') low.pop_back();
+    const std::string type = std::string(".") + kPhoneServiceType;
+    size_t end = std::string::npos;
+    for (const std::string& tail : {type + ".local", type}) {
+        if (low.size() > tail.size() && low.compare(low.size() - tail.size(), tail.size(), tail) == 0) {
+            end = low.size() - tail.size();
+            break;
+        }
+    }
+    if (end == std::string::npos) return std::string();
+    auto digit = [&](size_t i) { return i < end && instance[i] >= '0' && instance[i] <= '9'; };
+    std::string name;
+    for (size_t i = 0; i < end; ++i) {
+        const char c = instance[i];
+        if (c == '\\' && digit(i + 1) && digit(i + 2) && digit(i + 3)) {  // \DDD, a byte in decimal
+            const int value = (instance[i + 1] - '0') * 100 + (instance[i + 2] - '0') * 10 + (instance[i + 3] - '0');
+            if (value >= 32 && value < 256) name += static_cast<char>(value);
+            i += 3;
+        } else if (c == '\\' && i + 1 < end) {  // \X, the character itself
+            name += instance[++i];
+        } else if (static_cast<unsigned char>(c) >= 32) {
+            name += c;
+        }
+    }
+    return name;
+}
+
 std::vector<uint8_t> BuildPhoneHello(const std::string& code) {
     std::vector<uint8_t> hello(kPhoneHelloSize, 0);
     memcpy(hello.data(), kMagic, sizeof(kMagic));

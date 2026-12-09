@@ -11,8 +11,9 @@ Not released: the APK from CI is a debug build.
 1. Install the APK (CI artifact `tumon-phone-debug-apk`) and open **Tumon Camera**.
 2. Press **Start**. Android asks for the camera (and on Android 13 and later, notifications).
 3. The screen shows the phone's address and a six-digit **pairing code**.
-4. In Tumon on the laptop choose **Phone camera (Tumon app)**, open **Phone camera settings...**, type the address and
-   the code, and press **Start**.
+4. In Tumon on the laptop choose **Phone camera (Tumon app)**, open **Phone camera settings...**, press **Find phones**
+   (or type the address), type the code, and press **Start**. While Start is on the phone announces itself on the
+   network as "Tumon - " and its model.
 5. The camera turns on only while the laptop is connected; the phone vibrates once when it connects and three times
    when it goes. **Stop** ends everything.
 
