@@ -1,0 +1,146 @@
+# Builds the Windows installer Tumon-Setup-X.Y.Z.exe and attaches it, with the source archives that releases must carry
+# (Qt and FFmpeg, docs/releasing.md), to an existing DRAFT GitHub release.
+# Run by hand: Actions > "Windows installer for a release" > Run workflow, with the tag (for example v0.9.0).
+# It builds the commit the draft release points at, so the installer matches the release's tag once it is published.
+# It never publishes and never changes a published release (releases here are immutable).
+name: Windows installer for a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag of an existing draft release, for example v0.9.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Find the draft release
+        id: release
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "The tag must look like v0.9.0" }
+          $r = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \`"$env:TAG\`")" | ConvertFrom-Json
+          if (-not $r) { throw "No release $env:TAG. Make the draft first (for example with the phone APK workflow)." }
+          if (-not $r.draft) { throw "Release $env:TAG is already published and cannot be changed." }
+          "Draft $env:TAG targets $($r.target_commitish)"
+          "commit=$($r.target_commitish)" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.commit }}
+      - name: Check the version
+        run: |
+          $want = $env:TAG.Substring(1)
+          $iss = Select-String -Path packaging/windows/installer.iss -Pattern '#define AppVersion "([^"]+)"'
+          $have = $iss.Matches[0].Groups[1].Value
+          if ($have -ne $want) { throw "installer.iss says $have, the tag says $want" }
+      # The same pinned dependencies as CI (ci.yml).
+      - name: Cache FFmpeg
+        id: ffmpeg
+        uses: actions/cache@v6
+        with:
+          path: C:\ffmpeg-tumon\installed
+          key: ffmpeg-${{ hashFiles('packaging/ffmpeg/**') }}
+      - name: Move vcpkg to the pinned baseline
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $baseline = (Get-Content packaging/ffmpeg/vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          git -C $env:VCPKG_INSTALLATION_ROOT fetch origin $baseline
+          git -C $env:VCPKG_INSTALLATION_ROOT checkout --force $baseline
+      - name: Build FFmpeg
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          & "$env:VCPKG_INSTALLATION_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+          &"$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install --x-manifest-root=packaging/ffmpeg `
+            --overlay-triplets=packaging/ffmpeg/triplets --triplet x64-windows-tumon `
+            --x-install-root=C:\ffmpeg-tumon\installed
+      - name: Cache Qt
+        id: qt
+        uses: actions/cache@v6
+        with:
+          path: C:\qt-tumon
+          key: qt-${{ hashFiles('packaging/qt/get-qt.ps1') }}
+      - name: Get Qt
+        if: steps.qt.outputs.cache-hit != 'true'
+        run: ./packaging/qt/get-qt.ps1 -Destination C:\qt-tumon
+      - name: Cache ONNX Runtime and the model
+        id: ai
+        uses: actions/cache@v6
+        with:
+          path: |
+            C:\ai-tumon\bin
+            C:\ai-tumon\include
+            C:\ai-tumon\licenses
+          key: ai-${{ hashFiles('packaging/ai/get-ai.ps1') }}
+      - name: Get ONNX Runtime and the model
+        if: steps.ai.outputs.cache-hit != 'true'
+        run: ./packaging/ai/get-ai.ps1 -Destination C:\ai-tumon
+      - name: Configure
+        run: >
+          cmake -S cpp -B build -A x64 -DTUMON_FFMPEG_DIR=C:/ffmpeg-tumon/installed/x64-windows-tumon
+          -DCMAKE_PREFIX_PATH=C:/qt-tumon/6.12.1 -DTUMON_AI_DIR=C:/ai-tumon
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      # Inno Setup 6, the version the earlier installers were made with, if the runner does not have it.
+      - name: Compile the installer
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --version=6.7.3 -y --no-progress }
+          & $iscc "/DBuildDir=$env:GITHUB_WORKSPACE\build\Release" packaging\windows\installer.iss
+      # Qt and FFmpeg source of the pinned versions. The big archives are copied from the latest published release
+      # that carries them (they only change when the pins change); the FFmpeg archive is checked against vcpkg's
+      # SHA-512. The two small recipe archives are made fresh from the pinned sources.
+      - name: Collect the source archives
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $out = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\release"
+          $qt = [regex]::Match((Get-Content packaging/qt/get-qt.ps1 -Raw), "\`$version = '([^']+)'").Groups[1].Value
+          $baseline = (Get-Content packaging/ffmpeg/vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          $port = "$env:VCPKG_INSTALLATION_ROOT\ports\ffmpeg"
+          $ff = (Get-Content "$port\vcpkg.json" -Raw | ConvertFrom-Json).'version-string'
+          if (-not $ff) { $ff = (Get-Content "$port\vcpkg.json" -Raw | ConvertFrom-Json).version }
+          $qtName = "qtbase-everywhere-src-$qt.tar.xz"
+          $ffName = "ffmpeg-n$ff-source.tar.gz"
+          "Qt $qt, FFmpeg $ff, vcpkg baseline $baseline"
+          $from = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft | not)] | .[].tag_name' |
+            Where-Object { $tag = $_; $names = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[].name'
+                           ($names -contains $qtName) -and ($names -contains $ffName) } | Select-Object -First 1
+          if (-not $from) { throw "No published release carries $qtName and $ffName: attach them to the draft by hand." }
+          "Copying $qtName and $ffName from $from"
+          gh release download $from --repo $env:GITHUB_REPOSITORY --dir $out --pattern $qtName --pattern $ffName
+          $portfile = Get-Content "$port\portfile.cmake" -Raw
+          $sha = (Get-FileHash "$out\$ffName" -Algorithm SHA512).Hash.ToLowerInvariant()
+          if ($portfile -notmatch $sha) { throw "$ffName does not match the SHA-512 in vcpkg's portfile" }
+          $short = $baseline.Substring(0, 7)
+          Compress-Archive -Path $port -DestinationPath "$out\vcpkg-ports-ffmpeg-$short.zip"
+          Compress-Archive -Path packaging\ffmpeg -DestinationPath "$out\tumon-ffmpeg-recipe.zip"
+          Copy-Item "packaging\windows\Output\Tumon-Setup-$($env:TAG.Substring(1)).exe" $out
+          Get-ChildItem $out | ForEach-Object {
+            "| $($_.Name) | $($_.Length) | $((Get-FileHash $_.FullName -Algorithm SHA256).Hash) |" } |
+            Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tumon-installer
+          path: ${{ runner.temp }}\release\Tumon-Setup-*.exe
+          if-no-files-found: error
+      - name: Attach to the draft release
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $draft = gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json isDraft --jq .isDraft
+          if ($draft -ne 'true') { throw "Release $env:TAG is no longer a draft." }
+          $files = Get-ChildItem "$env:RUNNER_TEMP\release" | ForEach-Object FullName
+          gh release upload $env:TAG @files --repo $env:GITHUB_REPOSITORY --clobber

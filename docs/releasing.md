@@ -20,6 +20,16 @@ The workflow *Phone APK for a release* (`.github/workflows/phone-apk-release.yml
 immutable): attach the installer and the source archives to the same draft, then publish by hand. The APK is a
 debug-signed test build until a release signing key is set up.
 
+## Windows installer on GitHub
+
+The workflow *Windows installer for a release* (`.github/workflows/installer-release.yml`) builds
+`Tumon-Setup-X.Y.Z.exe` on a GitHub Windows runner from the commit the **draft** release `vX.Y.Z` points at, runs the
+tests, and attaches the installer with the source archives (Qt `qtbase`, FFmpeg, vcpkg's `ports/ffmpeg`, our recipe) to
+that draft. The big Qt and FFmpeg archives are copied from the latest published release that carries the same pinned
+versions (the FFmpeg one is checked against vcpkg's SHA-512). Run it from the *Actions* tab with the tag, after the
+draft exists. It never publishes and refuses a published release. Install the attached file on a test PC before
+publishing. Building on a PC as below still works.
+
 ## Building the installer
 
 ```powershell
