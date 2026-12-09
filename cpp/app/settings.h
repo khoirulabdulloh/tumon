@@ -19,6 +19,7 @@ struct Settings {
     bool usePhone = false;           // the Tumon phone app is the chosen source
     std::wstring phoneAddress;       // "host" or "host:port" as shown in the phone app
     std::wstring phoneCode;          // the six digits shown on the phone; stored encrypted like the password
+    std::wstring phonePin;           // the paired phone's certificate fingerprint (hex), remembered at first use
     bool startSendingOnOpen = false;     // press Start automatically
     std::wstring language = L"auto";     // "auto", "en" or "id"
     std::wstring theme = L"light";       // "light", "dark" or "system"

@@ -1,5 +1,6 @@
-// Checks the phone camera source end to end against a pretend phone on this computer (127.0.0.1): the right code
-// gives pictures, a wrong code is refused and not tried again, and a phone that is not there is reported.
+// Checks the phone camera source end to end against a pretend phone on this computer (127.0.0.1), over TLS: the
+// right code gives pictures, a wrong code is refused and not tried again, another phone's certificate is refused
+// before the code is sent, and a phone that is not there is reported.
 // Needs FFmpeg (TUMON_WITH_RTSP).
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -15,6 +16,7 @@
 #include "../src/feeder/phone_protocol.h"
 #include "../src/feeder/phone_source.h"
 #include "h264_ipcm.h"
+#include "tls_test_server.h"
 
 namespace {
 
@@ -52,6 +54,7 @@ bool SendAll(SOCKET s, const std::vector<uint8_t>& data) {
 class PretendPhone {
 public:
     bool Start() {
+        if (!certificate_.Create()) return false;
         listener_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
         sockaddr_in address{};
         address.sin_family = AF_INET;
@@ -77,22 +80,17 @@ private:
         while (!stop_) {
             SOCKET s = accept(listener_, nullptr, nullptr);
             if (s == INVALID_SOCKET) return;
+            tumon_test::TlsTestSession tls(s, certificate_.Credentials());
             uint8_t hello[tumon::kPhoneHelloSize];
-            size_t have = 0;
-            while (have < sizeof(hello)) {
-                const int n = recv(s, reinterpret_cast<char*>(hello + have), static_cast<int>(sizeof(hello) - have), 0);
-                if (n <= 0) break;
-                have += static_cast<size_t>(n);
-            }
-            if (have == sizeof(hello)) {
+            if (tls.Handshake() && tls.Read(hello, sizeof(hello))) {
                 ++hellos_;
-                const bool right = memcmp(hello, "TUMONPH1", 8) == 0 && memcmp(hello + 10, "123456", 6) == 0;
+                const bool right = memcmp(hello, "TUMONPH1", 8) == 0 && hello[8] == 2 && memcmp(hello + 10, "123456", 6) == 0;
                 std::vector<uint8_t> reply = {'T', 'U', 'M', 'O', 'N', 'P', 'H', '1', static_cast<uint8_t>(right ? 0 : 1), 0,
                                               0, tumon_test::kIpcmWidth, 0, tumon_test::kIpcmHeight};
-                if (SendAll(s, reply) && right) {
-                    bool ok = SendAll(s, Packet(tumon::kPhoneConfig, 0, tumon_test::IpcmConfig()));
+                if (tls.Write(reply) && right) {
+                    bool ok = tls.Write(Packet(tumon::kPhoneConfig, 0, tumon_test::IpcmConfig()));
                     for (int number = 0; ok && !stop_; ++number) {
-                        ok = SendAll(s, Packet(tumon::kPhoneKeyFrame, number * 100000ull, tumon_test::IpcmKeyFrame(number)));
+                        ok = tls.Write(Packet(tumon::kPhoneKeyFrame, number * 100000ull, tumon_test::IpcmKeyFrame(number)));
                         Sleep(50);
                     }
                 }
@@ -102,6 +100,7 @@ private:
         }
     }
 
+    tumon_test::TlsTestCertificate certificate_;
     SOCKET listener_ = INVALID_SOCKET;
     uint16_t port_ = 0;
     std::thread thread_;
@@ -160,6 +159,34 @@ int main() {
         const ULONGLONG closing = GetTickCount64();
         source.Close();
         Check(GetTickCount64() - closing < 3000, "closes quickly");
+    }
+
+    std::printf("pairing\n");
+    std::string pin;
+    {
+        tumon::PhoneSource source;
+        Check(SUCCEEDED(source.Open(address, "123456")), "opens without a remembered certificate");
+        int pictures = 0;
+        const HRESULT hr = Read(&source, 3, 10000, &pictures);
+        pin = source.Fingerprint();
+        Check(SUCCEEDED(hr) && pictures >= 3 && pin.size() == 64, "pairs and gives the certificate fingerprint");
+    }
+    {
+        tumon::PhoneSource source;
+        Check(SUCCEEDED(source.Open(address, "123456", pin)), "opens with the remembered certificate");
+        int pictures = 0;
+        const HRESULT hr = Read(&source, 3, 10000, &pictures);
+        Check(SUCCEEDED(hr) && pictures >= 3, "the paired phone is accepted");
+    }
+    {
+        const int before = phone.Hellos();
+        tumon::PhoneSource source;
+        Check(SUCCEEDED(source.Open(address, "123456", std::string(64, '0'))), "opens with another certificate");
+        int pictures = 0;
+        const HRESULT hr = Read(&source, 1, 6000, &pictures);
+        Check(pictures == 0 && hr == tumon::kPhoneCertChanged, "another phone is refused");
+        Sleep(300);
+        Check(phone.Hellos() == before, "the code is not sent to another phone");
     }
 
     std::printf("wrong code\n");

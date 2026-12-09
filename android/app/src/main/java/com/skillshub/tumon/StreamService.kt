@@ -103,7 +103,7 @@ class StreamService : Service() {
             serviceName = getString(R.string.service_name, Build.MODEL)
             serviceType = SERVICE_TYPE
             port = PhoneProtocol.DEFAULT_PORT
-            setAttribute("v", "1")
+            setAttribute("v", PhoneProtocol.VERSION.toString())
         }
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {}

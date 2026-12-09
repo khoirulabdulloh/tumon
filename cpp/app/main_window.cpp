@@ -1314,6 +1314,21 @@ bool MainWindow::EditPhoneCamera() {
     auto* note = Readable();
     note->setText(T(t.phoneNote));
     layout->addWidget(note);
+    // Pairing: the phone's certificate is remembered at the first connection (ADR 0008).
+    bool forget = false;
+    if (!settings_.phonePin.empty()) {
+        auto* paired = Readable();
+        paired->setText(T(t.phonePaired));
+        layout->addWidget(paired);
+        auto* forgetButton = new QPushButton(T(t.phoneForget));
+        forgetButton->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+        layout->addWidget(forgetButton);
+        connect(forgetButton, &QPushButton::clicked, &dialog, [&forget, forgetButton, paired] {
+            forget = true;  // takes effect with OK
+            forgetButton->setEnabled(false);
+            paired->setVisible(false);
+        });
+    }
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Cancel)->setText(T(t.cancel));
     layout->addWidget(buttons);
@@ -1337,6 +1352,7 @@ bool MainWindow::EditPhoneCamera() {
     if (dialog.exec() != QDialog::Accepted) return false;
     settings_.phoneAddress = address->text().trimmed().toStdWString();
     settings_.phoneCode = code->text().trimmed().toStdWString();
+    if (forget) settings_.phonePin.clear();
     SaveSettings(settings_);
     return true;
 }
@@ -1411,6 +1427,7 @@ void MainWindow::StartSending() {
         if (settings_.phoneAddress.empty() && (!EditPhoneCamera() || settings_.phoneAddress.empty())) return;
         options.url = Utf8(settings_.phoneAddress);
         options.phoneCode = Utf8(settings_.phoneCode);
+        options.phonePin = Utf8(settings_.phonePin);
     }
     if (source.kind == SourceKind::Network) {
         if (settings_.networkAddress.empty() && (!EditNetworkCamera() || settings_.networkAddress.empty())) return;
@@ -1490,6 +1507,11 @@ void MainWindow::OnStatus(const FeederStatus& status) {
                          (status.consumers > 0) != (lastStatus_.consumers > 0);
     lastStatus_ = status;
     shownState_ = status.state;
+    // The first time the phone accepts the code, remember its certificate: from then on only that phone is used.
+    if (sendingKind_ == SourceKind::Phone && settings_.phonePin.empty() && !status.phoneFingerprint.empty()) {
+        settings_.phonePin = QString::fromStdString(status.phoneFingerprint).toStdWString();
+        SaveSettings(settings_);
+    }
     if (status.state == FeederState::AlreadyRunning) {
         feeder_.Stop();
         const std::wstring message = DescribeStatus();
@@ -1671,6 +1693,7 @@ std::wstring MainWindow::DescribeStatus() const {
             return out + corner;
         }
         case FeederState::CameraProblem:
+            if (phone && s.error == kPhoneCertChanged) return t.statusPhoneCertChanged;
             if (phone && (s.error == kPhoneWrongCode || s.error == kPhoneLocked)) return t.statusPhoneWrongCode;
             if (phone && s.error == kPhoneBusy) return t.statusPhoneBusy;
             if (phone) return t.statusPhoneProblem;

@@ -8,6 +8,13 @@ All notable changes to Tumon are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Encrypted phone connection with pairing** (ADR 0008 phase 2, part 2; not yet tried with a real phone): protocol
+  version 2 runs inside TLS. The phone app makes an EC key once in the Android Keystore with a self-signed
+  certificate; Tumon (Schannel, `tls_client.*`) remembers its SHA-256 fingerprint after the first right code and
+  checks it before sending the code on later connections. A changed certificate stops the connection with its own
+  message and is never retried; *Forget the paired phone* in the phone camera dialog pairs again. Version 1 is no
+  longer accepted. `tools/phone_test_server.py` uses TLS too (certificate made with `openssl`), and the
+  `phone_source` test runs against a Schannel TLS pretend phone, including a changed certificate.
 - **Find phones** (ADR 0008 phase 2, part 1; not yet tried with a real phone): the phone app announces itself on the
   local network (DNS-SD over mDNS, `_tumon-camera._tcp`, named after the phone model) while Start is on, and
   *Phone camera settings...* in Tumon has a *Find phones* button that lists the phones heard; choosing one fills in

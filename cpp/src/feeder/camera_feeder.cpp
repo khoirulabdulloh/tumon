@@ -715,7 +715,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
             if (isCamera) {
                 hr = OpenCamera(options, &camera, &missing);
             } else if (isPhone) {
-                hr = FAILED(phoneRefused) ? phoneRefused : phone.Open(options.url, options.phoneCode);
+                hr = FAILED(phoneRefused) ? phoneRefused : phone.Open(options.url, options.phoneCode, options.phonePin);
                 announced = false;
             } else if (isNetwork) {
                 hr = network.Open(options.url);
@@ -757,6 +757,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
             if (useInset && SUCCEEDED(hr) && !inset.Running()) inset.Start(options.insetCamera);
             if (isNetwork && SUCCEEDED(hr) && !picture.empty() && !announced) {
                 announced = true;
+                if (isPhone) status.phoneFingerprint = phone.Fingerprint();
                 enter(FeederState::Streaming);
             }
             if (SUCCEEDED(hr) && !picture.empty()) {
@@ -806,7 +807,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
         if (FAILED(hr)) {
             framingAsked_ = false;
             closeSource();
-            if (isPhone && (hr == kPhoneWrongCode || hr == kPhoneLocked)) phoneRefused = hr;
+            if (isPhone && (hr == kPhoneWrongCode || hr == kPhoneLocked || hr == kPhoneCertChanged)) phoneRefused = hr;
             status.error = hr;
             enter(windowGone() ? FeederState::CameraMissing : FeederState::CameraProblem);
             pause(500);

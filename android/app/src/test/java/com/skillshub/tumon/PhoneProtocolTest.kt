@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneProtocolTest {
-    private fun hello(code: String, version: Int = 1): ByteArray =
+    private fun hello(code: String, version: Int = 2): ByteArray =
         "TUMONPH1".toByteArray() + byteArrayOf(version.toByte(), 6) + code.toByteArray()
 
     @Test
@@ -23,7 +23,7 @@ class PhoneProtocolTest {
     @Test
     fun helloFromTumon() {
         assertEquals("482913", PhoneProtocol.codeFromHello(hello("482913")))
-        assertNull(PhoneProtocol.codeFromHello(hello("482913", version = 2)))
+        assertNull(PhoneProtocol.codeFromHello(hello("482913", version = 1)))
         assertNull(PhoneProtocol.codeFromHello(hello("48291x")))
         assertNull(PhoneProtocol.codeFromHello("GET / HTTP/1.1\r\n\r\n".toByteArray()))
         assertNull(PhoneProtocol.codeFromHello(ByteArray(3)))

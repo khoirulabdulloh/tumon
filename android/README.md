@@ -41,8 +41,9 @@ the largest font size and display size, and dark mode.
 
 Video goes only to a laptop that gives the pairing code, only while Start is on, and straight to that laptop: there
 is no server and no account. The app asks for no location or storage permission and includes no analytics or other
-libraries. The code is kept on the phone and left out of backups. Version 1 does not encrypt the video (planned for
-phase 2): use it on a network you trust. Three wrong codes block new laptops for 30 seconds.
+libraries. The code is kept on the phone and left out of backups. Everything is sent inside TLS (protocol version 2): the app makes
+its own key once in the Android Keystore, and Tumon remembers the phone's certificate after the first right code.
+Clearing the app's data makes a new key, so Tumon must then *Forget the paired phone* and pair again. Three wrong codes block new laptops for 30 seconds.
 
 ## Building
 
@@ -51,7 +52,7 @@ Needs JDK 17 and the Android SDK (Android Studio, or the command-line tools with
     cd android
     ./gradlew assembleDebug testDebugUnitTest lintDebug
 
-The code is plain Kotlin with the Android framework only: `PhoneProtocol.kt` (wire format and code guard,
+The code is plain Kotlin with the Android framework only: `PhoneProtocol.kt` (wire format and code guard, `TlsIdentity.kt` (TLS key and certificate),
 unit-tested), `StreamServer.kt` (TCP), `H264Encoder.kt` (MediaCodec), `CameraFeed.kt` (Camera2), `StreamService.kt`
 (foreground service) and `MainActivity.kt` (the screen). Strings are in `res/values` (English) and `res/values-in`
 (Bahasa Indonesia); add every string to both.

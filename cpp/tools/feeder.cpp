@@ -11,7 +11,8 @@
 //                                                   variables TUMON_RTSP_USER and TUMON_RTSP_PASSWORD
 //   tumon_feeder.exe --find-phones                  list the Tumon phones announcing themselves on the network
 //   tumon_feeder.exe --phone HOST[:PORT]            the Tumon phone app; the six-digit code shown on the phone
-//                                                   from the environment variable TUMON_PHONE_CODE
+//                                                   from the environment variable TUMON_PHONE_CODE; with
+//                                                   TUMON_PHONE_PIN only the phone with that certificate
 //   options: --width W --height H --fps F           preferred picture (default 1280x720 at 30)
 //            --seconds N                            stop after N seconds
 //            --always                               keep the camera on even when nobody uses Tumon Camera
@@ -51,9 +52,14 @@ void Print(const tumon::FeederStatus& s) {
                 wprintf(L"  %.1f pictures/s sent, %ld program(s) using Tumon Camera\n", s.picturesPerSecond, s.consumers);
             } else {
                 wprintf(L"Camera opened: %s, %ux%u (converted to YUY2)\n", s.camera.c_str(), s.width, s.height);
+                if (!s.phoneFingerprint.empty()) wprintf(L"Phone certificate: %hs (set TUMON_PHONE_PIN to it)\n", s.phoneFingerprint.c_str());
             }
             break;
         case tumon::FeederState::CameraProblem:
+            if (s.error == tumon::kPhoneCertChanged) {
+                wprintf(L"The phone's certificate is not the remembered one (TUMON_PHONE_PIN). Start again without it to pair.\n");
+                break;
+            }
             if (s.error == tumon::kPhoneWrongCode || s.error == tumon::kPhoneLocked) {
                 wprintf(L"The phone refused the code (0x%08X). Check TUMON_PHONE_CODE against the phone and start again.\n",
                         static_cast<unsigned>(s.error));
@@ -158,6 +164,9 @@ int wmain(int argc, wchar_t** argv) {
         uint16_t port = 0;
         options.url = utf8(phone.c_str());
         options.phoneCode = utf8(code);
+        wchar_t pin[80] = L"";
+        GetEnvironmentVariableW(L"TUMON_PHONE_PIN", pin, 80);
+        options.phonePin = utf8(pin);
         if (!tumon::ParsePhoneAddress(options.url, &host, &port) || !tumon::IsPhoneCode(options.phoneCode)) {
             wprintf(L"Give the phone as HOST or HOST:PORT, and its six-digit code in TUMON_PHONE_CODE.\n");
             return 2;

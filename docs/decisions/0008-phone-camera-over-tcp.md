@@ -62,7 +62,10 @@ Android APIs; a Rust core would add JNI and the NDK without taking work away.
 0. Measure first, no code: a ready-made RTSP camera app on the phone with Tumon's network source, to see the delay
    of today's decoding path.
 1. Minimum app: Kotlin app and `PhoneSource`, Wi-Fi, address typed by hand.
-2. Pairing, TLS and mDNS discovery.
+2. Pairing, TLS and mDNS discovery. Built as: mDNS `_tumon-camera._tcp`; TLS with the phone's self-signed
+   Keystore certificate, which Tumon remembers after the first right code and checks before sending the code
+   (trust on first use, the maintainer's choice on 2026-12-09). Only the laptop remembers the phone: the phone keeps
+   asking for the code, which stands in for remembering the laptop. Fingerprint comparison or a PAKE can come later.
 3. USB: tethering guide, then `adb forward` as an option.
 4. Tumon controls the phone: front or back camera, torch, focus; warnings for low battery and heat.
 5. Release the APK (GitHub first, then F-Droid or Google Play). iPhone stays a stretch goal.
