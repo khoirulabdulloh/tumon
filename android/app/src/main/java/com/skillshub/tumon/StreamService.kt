@@ -16,6 +16,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.view.Surface
 
 /**
  * Runs while Start is on: listens for Tumon, and opens the camera only while a laptop that gave the code is
@@ -47,6 +48,7 @@ class StreamService : Service() {
         try {
             server?.start()
             announce()
+            current = this
             StreamStatus.set(StreamStatus.State.WAITING)
         } catch (e: Exception) {
             server = null
@@ -72,10 +74,14 @@ class StreamService : Service() {
             e.start()
             session.onDropped = { e.requestKeyFrame() }
             encoder = e
-            camera = CameraFeed(this, Prefs(this).frontCamera) { problem ->
-                StreamStatus.set(StreamStatus.State.PROBLEM, problem)
-                Thread { session.close() }.start()  // not on the camera's own thread, which closing waits for
-            }.also { it.open(e.surface) }
+            camera = CameraFeed(
+                this, Prefs(this).frontCamera, previewSurface,
+                onProblem = { problem ->
+                    StreamStatus.set(StreamStatus.State.PROBLEM, problem)
+                    Thread { session.close() }.start()  // not on the camera's own thread, which closing waits for
+                },
+                onRestarted = { e.requestKeyFrame() },
+            ).also { it.open(e.surface) }
             holdLocks()
             StreamStatus.set(StreamStatus.State.SENDING, laptop = session.address)
             update(getString(R.string.notification_sending, session.address))
@@ -84,6 +90,17 @@ class StreamService : Service() {
             StreamStatus.set(StreamStatus.State.PROBLEM, e.message ?: e.javaClass.simpleName)
             session.close()
         }
+    }
+
+    /** Switches the camera while sending; when not sending, the choice is used at the next connection. */
+    @Synchronized
+    private fun useCamera(front: Boolean) {
+        camera?.switchTo(front)
+    }
+
+    @Synchronized
+    private fun preview(surface: Surface?) {
+        camera?.setPreview(surface)
     }
 
     private fun closeCamera() {
@@ -128,6 +145,7 @@ class StreamService : Service() {
     }
 
     override fun onDestroy() {
+        if (current == this) current = null
         stopAnnouncing()
         val running = server
         server = null
@@ -196,6 +214,21 @@ class StreamService : Service() {
         /** The same as kPhoneServiceType in cpp/src/feeder/phone_protocol.h. */
         const val SERVICE_TYPE = "_tumon-camera._tcp"
         private const val NOTIFICATION_ID = 1
+
+        @Volatile private var current: StreamService? = null
+        /** The app screen's preview Surface while it is showing; the camera draws into it while sending. */
+        @Volatile private var previewSurface: Surface? = null
+
+        /** Called by the screen when the user picks the other camera. */
+        fun useCamera(front: Boolean) {
+            current?.useCamera(front)
+        }
+
+        /** Called by the screen when its preview appears (a Surface) or goes away (null; waits until it is safe). */
+        fun showPreview(surface: Surface?) {
+            previewSurface = surface
+            current?.preview(surface)
+        }
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, StreamService::class.java))

@@ -43,6 +43,32 @@
             android:accessibilityLiveRegion="polite"
             android:textSize="16sp" />
 
+        <!-- The camera's picture while a laptop is connected; its height is set in code to fit the picture. -->
+        <FrameLayout
+            android:id="@+id/preview_box"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="12dp"
+            android:background="#000000"
+            android:contentDescription="@string/preview_description"
+            android:focusable="true"
+            android:importantForAccessibility="yes"
+            android:visibility="gone">
+
+            <TextureView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no" />
+
+            <com.skillshub.tumon.GridOverlay
+                android:id="@+id/grid"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </FrameLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -116,6 +142,45 @@
                 android:text="@string/camera_front"
                 android:textSize="18sp" />
         </RadioGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:accessibilityHeading="true"
+            android:text="@string/heading_screen"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/mirror_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/mirror_preview"
+            android:textSize="18sp" />
+
+        <CheckBox
+            android:id="@+id/show_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/show_grid"
+            android:textSize="18sp" />
+
+        <CheckBox
+            android:id="@+id/dim_screen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/dim_screen"
+            android:textSize="18sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/screen_note"
+            android:textSize="14sp" />
 
         <TextView
             android:layout_width="match_parent"

@@ -16,6 +16,11 @@ Not released: the APK from CI is a debug build.
    network as "Tumon - " and its model.
 5. The camera turns on only while the laptop is connected; the phone vibrates once when it connects and three times
    when it goes. **Stop** ends everything.
+6. While a laptop is connected the app shows a **preview** of the camera, and the screen stays on while the app is
+   open (locking the phone does not stop sending). Choosing the other camera switches at once, without
+   reconnecting. Under *This phone's screen*: **Mirror the preview** (only the phone's screen; for the laptop's
+   picture use *Mirror* on Tumon's *Effects* tab), **Show a grid** (rule of thirds, only on the phone) and **Dim the
+   screen while sending** (to save power).
 
 Over USB: turn on **USB debugging** in the phone's developer options, connect the cable, allow the computer on the
 phone, and press *Connect over USB* in Tumon's phone camera settings (it runs `adb forward tcp:47810 tcp:47810` and
@@ -36,7 +41,8 @@ Required, as for the Windows app ([docs/accessibility.md](../docs/accessibility.
 - Colours come from the system theme (light or dark), so high-contrast text and colour inversion work.
 - Connecting and disconnecting are also felt as vibrations.
 
-To check before a release: TalkBack (swipe through the whole screen, Start, New code, camera choice), Switch Access,
+To check before a release: TalkBack (swipe through the whole screen, Start, New code, camera choice, the preview and
+the three screen choices), Switch Access,
 the largest font size and display size, and dark mode.
 
 ## Privacy
@@ -55,6 +61,7 @@ Needs JDK 17 and the Android SDK (Android Studio, or the command-line tools with
     ./gradlew assembleDebug testDebugUnitTest lintDebug
 
 The code is plain Kotlin with the Android framework only: `PhoneProtocol.kt` (wire format and code guard, `TlsIdentity.kt` (TLS key and certificate),
-unit-tested), `StreamServer.kt` (TCP), `H264Encoder.kt` (MediaCodec), `CameraFeed.kt` (Camera2), `StreamService.kt`
-(foreground service) and `MainActivity.kt` (the screen). Strings are in `res/values` (English) and `res/values-in`
+unit-tested), `StreamServer.kt` (TCP), `H264Encoder.kt` (MediaCodec), `CameraFeed.kt` (Camera2: encoder and preview
+Surfaces, switching cameras), `StreamService.kt` (foreground service), `MainActivity.kt` (the screen, preview fitting)
+and `GridOverlay.kt` (the grid). Strings are in `res/values` (English) and `res/values-in`
 (Bahasa Indonesia); add every string to both.

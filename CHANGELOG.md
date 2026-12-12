@@ -7,6 +7,13 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Phone app: preview and screen choices** (ADR 0008 phase 4, first step). While a laptop is connected the phone
+  shows a preview of the camera and keeps the screen on while the app is open. Choosing the other camera now
+  switches at once instead of at the next connection. New choices under *This phone's screen*: mirror the preview
+  (the phone's screen only), a rule-of-thirds grid, and dimming the screen while sending. The privacy note now says
+  the video is encrypted (TLS, since 0.9.0). Built and checked in CI only; not yet tried on a real phone.
+
 ## [0.9.1] - 2026-12-12
 
 Several network cameras saved by name, and clearer network camera errors. Installer: `Tumon-Setup-0.9.1.exe`

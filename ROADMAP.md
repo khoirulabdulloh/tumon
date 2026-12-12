@@ -105,6 +105,10 @@ cameras but not pure DirectShow filters, and a listed camera must **start** with
   not planned (it is a large separate download with its own licence terms).
 - [ ] Protocol decision recorded as an ADR (H.264 vs MJPEG, latency target, encryption): proposed in
   [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md), waiting for the maintainer's acceptance.
+- [ ] Phone controls (ADR 0008 phase 4), in steps: (1) on the phone: preview while sending, switch cameras without
+  reconnecting, mirror the preview, grid, dim the screen (written, not tried on a real phone yet); (2) picture
+  controls from Tumon over the protocol: zoom, focus, exposure, white balance, torch (planned); (3) the phone's
+  microphone (planned, needs its own decision).
 - [ ] iPhone app (stretch).
 
 ## Milestone 4: polish and release (planned)

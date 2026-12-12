@@ -68,7 +68,12 @@ Android APIs; a Rust core would add JNI and the NDK without taking work away.
    asking for the code, which stands in for remembering the laptop. Fingerprint comparison or a PAKE can come later.
 3. USB: tethering guide, then `adb forward` as an option. Built as: *Connect over USB* runs the user's own adb
    (not bundled) and connects to 127.0.0.1.
-4. Tumon controls the phone: front or back camera, torch, focus; warnings for low battery and heat.
+4. Tumon controls the phone: front or back camera, torch, focus; warnings for low battery and heat. First step
+   built (2026-12-12, on the phone only, no protocol change): a preview on the phone while sending, switching
+   cameras without reconnecting, and screen choices (mirror the preview, rule-of-thirds grid, dim the screen).
+   Mirror stays a preview choice: the encoder takes the camera's Surface directly, so mirroring what is sent would
+   need a GPU pass; Tumon's own *Mirror* effect does that on the laptop. Next: picture controls from Tumon (zoom,
+   focus, exposure, white balance, torch) in a new protocol version.
 5. Release the APK (GitHub first, then F-Droid or Google Play). iPhone stays a stretch goal.
 
 ## Consequences
