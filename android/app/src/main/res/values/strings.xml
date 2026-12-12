@@ -24,7 +24,7 @@
     <string name="preview_description">Camera preview</string>
     <string name="camera_now_back">Now using the back camera.</string>
     <string name="camera_now_front">Now using the front camera.</string>
-    <string name="heading_screen">This phone's screen</string>
+    <string name="heading_screen">This phone\'s screen</string>
     <string name="mirror_preview">Mirror the preview</string>
     <string name="show_grid">Show a grid (rule of thirds)</string>
     <string name="dim_screen">Dim the screen while sending, to save power</string>
