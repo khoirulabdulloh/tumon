@@ -53,7 +53,8 @@ void CheckLanguage(const char* language, const tumon::Strings& t) {
         page("Settings", {t.languageLabel, t.autoStart, t.runAtLogin, t.checkUpdates, t.checkNow, t.exitButton});
         page("About", {t.aboutLabel, t.releasesButton, t.privacyButton, t.noticesButton});
     }
-    CheckPage(language, "network dialog", {t.networkAddress, t.networkUser, t.networkPassword});
+    CheckPage(language, "network dialog", {t.networkProfileLabel, t.networkSaveNew, t.networkDelete, t.networkAddress,
+                                         t.networkUser, t.networkPassword});
     CheckPage(language, "phone dialog", {t.phoneAddress, t.phoneCode, t.phoneFind, t.phoneUsb, t.phoneFoundLabel, t.phoneForget});
     // The phone and network settings are one button whose text follows the chosen source.
     if (Mnemonic(t.phoneButton) != Mnemonic(t.networkButton)) {

@@ -66,8 +66,10 @@ With your camera chosen and *Start* pressed, on the *Video* tab:
 
 ## 4. Dialogs
 
-- *Network camera settings* (choose *Network camera (RTSP)* as source): three named fields, the password not read aloud,
-  OK and Cancel, Esc closes.
+- *Network camera settings* (choose a network camera as source): the *Saved cameras* list, the *Save as new* and
+  *Delete* buttons, three named fields, the password not read aloud, OK and Cancel, Esc closes. *Save as new* asks for
+  a name in a small dialog; *Delete* asks before deleting. In the *Video source* list each saved camera is read as
+  *Network camera:* and its name.
 - *Choose picture* (Effects, *A picture of mine*): the Windows file dialog.
 - The installer and uninstaller: every step by keyboard, every step spoken.
 

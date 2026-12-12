@@ -8,6 +8,16 @@ All notable changes to Tumon are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Saved network cameras.** Network camera settings keep several cameras by name (*Save as new*, *Delete*, and a
+  *Saved cameras* list that fills in the address, user name and password). Each saved camera is its own entry in the
+  *Video source* list (*Network camera: name*), so switching cameras is one choice. Passwords stay encrypted with
+  Windows data protection. The single network camera of 0.9.0 and earlier becomes the first saved camera, named after
+  its host, with its password; the chosen camera is still written where earlier versions look, so going back loses
+  nothing. Tested with unit tests and the local test server, not yet with a real camera.
+- **Clearer network camera problems.** The status now says whether the camera refused the user name or password, has
+  no video at that address (RTSP 404), or cannot be reached (host not found, refused, no answer). After a refused
+  account Tumon no longer asks again every half second, which could lock the camera account; it tries again after a
+  settings change or Stop and Start.
 - Workflow *Phone APK for a release*: run by hand with a tag, it builds the phone app and attaches
   `tumon-phone-X.Y.Z-test.apk` to that tag's draft release (made from the release notes if missing). It never
   publishes and never changes a published release. See [releasing](docs/releasing.md#phone-app-apk).

@@ -528,6 +528,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
     bool announced = false;  // the network camera delivered its first picture
     // The phone refused the code: trying again would only lock it, so wait until the user starts again.
     HRESULT phoneRefused = S_OK;
+    bool networkRefused = false;  // the camera refused the account: asking again with it would only lock it out
     Pacer pacer;
     // Remember who owns the chosen window. Windows reuses window handles, so once it is closed nothing else may be
     // captured in its place.
@@ -718,7 +719,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
                 hr = FAILED(phoneRefused) ? phoneRefused : phone.Open(options.url, options.phoneCode, options.phonePin);
                 announced = false;
             } else if (isNetwork) {
-                hr = network.Open(options.url);
+                hr = networkRefused ? kRtspLogin : network.Open(options.url);
                 announced = false;
             } else {
                 const HWND target = options.kind == SourceKind::Window ? options.window : nullptr;
@@ -808,6 +809,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
             framingAsked_ = false;
             closeSource();
             if (isPhone && (hr == kPhoneWrongCode || hr == kPhoneLocked || hr == kPhoneCertChanged)) phoneRefused = hr;
+            if (isNetwork && !isPhone && hr == kRtspLogin) networkRefused = true;
             status.error = hr;
             enter(windowGone() ? FeederState::CameraMissing : FeederState::CameraProblem);
             pause(500);

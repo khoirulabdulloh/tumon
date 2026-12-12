@@ -12,6 +12,7 @@
 #include <QFileDialog>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QInputDialog>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -279,9 +280,13 @@ QWidget* MainWindow::BuildSourceCard() {
                 if (settings_.phoneAddress.empty()) StopSending();
                 else StartSending();
             }
-        } else if (EditNetworkCamera() && sending_ && sendingKind_ == SourceKind::Network) {
-            if (settings_.networkAddress.empty()) StopSending();
-            else StartSending();
+        } else if (EditNetworkCamera()) {
+            const bool wasSending = sending_ && sendingKind_ == SourceKind::Network;
+            RefreshSources();  // names may have changed, or cameras been added or deleted
+            if (wasSending) {
+                if (!ChosenNetworkProfile(settings_)) StopSending();
+                else StartSending();
+            }
         }
     });
     return card;
@@ -1147,6 +1152,8 @@ void MainWindow::RememberSource(const Source& source) {
         settings_.screen.clear();
     } else if (source.kind == SourceKind::Screen) {
         settings_.screen = source.device;
+    } else if (source.kind == SourceKind::Network && source.profile >= 0) {
+        settings_.networkProfile = source.profile;
     }
     SaveSettings(settings_);
 }
@@ -1171,8 +1178,17 @@ void MainWindow::RefreshSources() {
         sources.push_back({SourceKind::Camera, settings_.camera, L"", nullptr, nullptr});
     }
     if (RtspSource::Supported()) {
-        if (settings_.useNetwork) selected = static_cast<int>(sources.size());
-        sources.push_back({SourceKind::Network, t.sourceNetwork, L"", nullptr, nullptr});
+        // Each saved network camera is an entry of its own, so switching cameras is one choice in the list.
+        if (settings_.networkProfiles.empty()) {
+            if (settings_.useNetwork) selected = static_cast<int>(sources.size());
+            sources.push_back({SourceKind::Network, t.sourceNetwork, L"", nullptr, nullptr});
+        }
+        for (int i = 0; i < static_cast<int>(settings_.networkProfiles.size()); ++i) {
+            wchar_t label[300];
+            _snwprintf_s(label, _TRUNCATE, t.sourceNetworkNamed, settings_.networkProfiles[i].name.c_str());
+            if (settings_.useNetwork && i == settings_.networkProfile) selected = static_cast<int>(sources.size());
+            sources.push_back({SourceKind::Network, label, L"", nullptr, nullptr, i});
+        }
     }
     if (PhoneSource::Supported()) {
         if (settings_.usePhone) selected = static_cast<int>(sources.size());
@@ -1392,9 +1408,29 @@ bool MainWindow::EditNetworkCamera() {
     dialog.setWindowTitle(Plain(t.networkTitle));
     dialog.setMinimumWidth(440);
     auto* layout = new QVBoxLayout(&dialog);
-    auto field = [&](const wchar_t* label, const std::wstring& value, bool secret) {
+
+    // Everything is changed on a copy of the saved cameras: OK keeps it, Cancel forgets it.
+    std::vector<NetworkProfile> profiles = settings_.networkProfiles;
+    int current = ClampChosen(settings_.networkProfile, profiles.size());
+
+    auto* savedLabel = new QLabel(T(t.networkProfileLabel));
+    auto* saved = new QComboBox;
+    saved->setAccessibleName(Plain(t.networkProfileLabel));
+    savedLabel->setBuddy(saved);
+    layout->addWidget(savedLabel);
+    layout->addWidget(saved);
+    auto* row = new QHBoxLayout;
+    auto* saveNew = new QPushButton(T(t.networkSaveNew));
+    auto* deleteButton = new QPushButton(T(t.networkDelete));
+    for (QPushButton* button : {saveNew, deleteButton}) button->setAutoDefault(false);  // Enter is OK
+    row->addWidget(saveNew);
+    row->addWidget(deleteButton);
+    row->addStretch(1);
+    layout->addLayout(row);
+
+    auto field = [&](const wchar_t* label, bool secret) {
         auto* name = new QLabel(T(label));
-        auto* edit = new QLineEdit(QString::fromStdWString(value));
+        auto* edit = new QLineEdit;
         if (secret) edit->setEchoMode(QLineEdit::Password);
         name->setBuddy(edit);
         edit->setAccessibleName(Plain(label));
@@ -1402,30 +1438,104 @@ bool MainWindow::EditNetworkCamera() {
         layout->addWidget(edit);
         return edit;
     };
-    QLineEdit* address = field(t.networkAddress, settings_.networkAddress, false);
-    QLineEdit* user = field(t.networkUser, settings_.networkUser, false);
-    QLineEdit* password = field(t.networkPassword, settings_.networkPassword, true);
+    QLineEdit* address = field(t.networkAddress, false);
+    QLineEdit* user = field(t.networkUser, false);
+    QLineEdit* password = field(t.networkPassword, true);
     auto* note = Readable();
-    note->setText(T(t.networkNote));
+    note->setText(T(t.networkProfilesNote) + "\n" + T(t.networkNote));
     layout->addWidget(note);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Cancel)->setText(T(t.cancel));
     layout->addWidget(buttons);
+
+    auto fillBoxes = [&] {  // the chosen saved camera into the boxes
+        const NetworkProfile empty;
+        const NetworkProfile& p = current >= 0 ? profiles[current] : empty;
+        address->setText(QString::fromStdWString(p.address));
+        user->setText(QString::fromStdWString(p.user));
+        password->setText(QString::fromStdWString(p.password));
+    };
+    auto keep = [&] {  // the boxes into the chosen saved camera
+        if (current < 0) return;
+        profiles[current].address = address->text().trimmed().toStdWString();
+        profiles[current].user = user->text().toStdWString();
+        profiles[current].password = password->text().toStdWString();
+    };
+    auto list = [&] {
+        const QSignalBlocker quiet(saved);
+        saved->clear();
+        for (const NetworkProfile& p : profiles) saved->addItem(QString::fromStdWString(p.name));
+        if (profiles.empty()) saved->addItem(T(t.networkProfileNone));
+        saved->setCurrentIndex(current < 0 ? 0 : current);
+        saved->setEnabled(!profiles.empty());
+        deleteButton->setEnabled(current >= 0);
+        saveNew->setEnabled(static_cast<int>(profiles.size()) < kMaxNetworkProfiles);
+    };
+    // A usable address in the box, or a warning and the focus on the box.
+    auto addressOk = [&](bool emptyOk) {
+        const std::wstring entered = address->text().trimmed().toStdWString();
+        std::string url;
+        if ((entered.empty() && emptyOk) || (!entered.empty() && ComposeRtspUrl(Utf8(entered), "", "", &url))) return true;
+        QMessageBox::warning(&dialog, Plain(t.networkTitle), T(t.networkBadAddress));
+        address->setFocus();
+        return false;
+    };
+    auto defaultName = [&] {
+        const std::wstring host = HostOfAddress(address->text().trimmed().toStdWString());
+        wchar_t numbered[60];
+        swprintf_s(numbered, t.networkDefaultName, static_cast<int>(profiles.size()) + 1);
+        return UniqueProfileName(profiles, host, numbered);
+    };
+    list();
+    fillBoxes();
+
+    connect(saved, &QComboBox::currentIndexChanged, &dialog, [&](int index) {
+        if (profiles.empty() || index < 0) return;
+        keep();
+        current = index;
+        fillBoxes();
+        deleteButton->setEnabled(true);
+    });
+    connect(saveNew, &QPushButton::clicked, &dialog, [&] {
+        if (!addressOk(false)) return;
+        bool ok = false;
+        const QString name = QInputDialog::getText(&dialog, Plain(t.networkNameTitle), T(t.networkNameLabel),
+                                                   QLineEdit::Normal, QString::fromStdWString(defaultName()), &ok);
+        if (!ok) return;
+        // The boxes become the new camera; the one chosen before keeps what it had.
+        profiles.push_back({UniqueProfileName(profiles, name.toStdWString(), defaultName()),
+                            address->text().trimmed().toStdWString(), user->text().toStdWString(),
+                            password->text().toStdWString()});
+        current = static_cast<int>(profiles.size()) - 1;
+        list();
+        saved->setFocus();
+    });
+    connect(deleteButton, &QPushButton::clicked, &dialog, [&] {
+        if (current < 0) return;
+        wchar_t question[400];
+        _snwprintf_s(question, _TRUNCATE, t.networkDeleteAsk, profiles[current].name.c_str());
+        if (QMessageBox::question(&dialog, Plain(t.networkTitle), QString::fromWCharArray(question)) != QMessageBox::Yes) return;
+        current = RemoveProfile(&profiles, current);
+        list();
+        fillBoxes();
+        (profiles.empty() ? static_cast<QWidget*>(address) : saved)->setFocus();
+    });
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
-        const std::wstring entered = address->text().toStdWString();
-        std::string url;
-        if (!entered.empty() && !ComposeRtspUrl(Utf8(entered), "", "", &url)) {
-            QMessageBox::warning(&dialog, Plain(t.networkTitle), T(t.networkBadAddress));
-            address->setFocus();
-            return;
-        }
+        if (!addressOk(current < 0)) return;  // a saved camera needs an address; with none, empty boxes are fine
         dialog.accept();
     });
     if (dialog.exec() != QDialog::Accepted) return false;
-    settings_.networkAddress = address->text().toStdWString();
-    settings_.networkUser = user->text().toStdWString();
-    settings_.networkPassword = password->text().toStdWString();
+    if (current >= 0) {
+        keep();
+    } else if (!address->text().trimmed().isEmpty()) {
+        // The first camera is saved without asking for a name: its host (or "Camera 1") names it.
+        profiles.push_back({defaultName(), address->text().trimmed().toStdWString(), user->text().toStdWString(),
+                            password->text().toStdWString()});
+        current = 0;
+    }
+    settings_.networkProfiles = std::move(profiles);
+    settings_.networkProfile = current;
     SaveSettings(settings_);
     return true;
 }
@@ -1436,7 +1546,7 @@ void MainWindow::AutoStart() {
     const Source* source = SelectedSource();
     // Only a camera starts by itself. A screen or window is shared only when the user presses Start.
     if (settings_.startSendingOnOpen && installed_ && source &&
-        (source->kind == SourceKind::Camera || (source->kind == SourceKind::Network && !settings_.networkAddress.empty()) ||
+        (source->kind == SourceKind::Camera || (source->kind == SourceKind::Network && ChosenNetworkProfile(settings_)) ||
          (source->kind == SourceKind::Phone && !settings_.phoneAddress.empty()))) {
         StartSending();
     }
@@ -1459,9 +1569,13 @@ void MainWindow::StartSending() {
         options.phonePin = Utf8(settings_.phonePin);
     }
     if (source.kind == SourceKind::Network) {
-        if (settings_.networkAddress.empty() && (!EditNetworkCamera() || settings_.networkAddress.empty())) return;
-        if (!ComposeRtspUrl(Utf8(settings_.networkAddress), Utf8(settings_.networkUser), Utf8(settings_.networkPassword),
-                            &options.url)) {
+        if (!ChosenNetworkProfile(settings_)) {
+            const bool saved = EditNetworkCamera();
+            if (saved) QTimer::singleShot(0, this, [this] { RefreshSources(); });  // the new names, once Start is done
+            if (!saved || !ChosenNetworkProfile(settings_)) return;
+        }
+        const NetworkProfile& camera = *ChosenNetworkProfile(settings_);
+        if (!ComposeRtspUrl(Utf8(camera.address), Utf8(camera.user), Utf8(camera.password), &options.url)) {
             ShowStatus(true);
             return;
         }
@@ -1726,6 +1840,9 @@ std::wstring MainWindow::DescribeStatus() const {
             if (phone && (s.error == kPhoneWrongCode || s.error == kPhoneLocked)) return t.statusPhoneWrongCode;
             if (phone && s.error == kPhoneBusy) return t.statusPhoneBusy;
             if (phone) return t.statusPhoneProblem;
+            if (network && s.error == kRtspLogin) return t.statusNetworkLogin;
+            if (network && s.error == kRtspNotFound) return t.statusNetworkNotFound;
+            if (network && s.error == kRtspUnreachable) return t.statusNetworkUnreachable;
             if (network) return t.statusNetworkProblem;
             swprintf_s(buffer, camera ? t.statusProblem : t.statusCaptureProblem, static_cast<unsigned>(s.error));
             return buffer;

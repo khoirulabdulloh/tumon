@@ -4,6 +4,7 @@
 
 #include <dpapi.h>
 
+#include <algorithm>
 #include <vector>
 
 namespace tumon {
@@ -79,6 +80,60 @@ void WriteSecret(HKEY key, const wchar_t* name, const std::wstring& secret) {
 int ReadSigned(HKEY key, const wchar_t* name) { return ReadNumber(key, name, 100, 200) - 100; }
 void WriteSigned(HKEY key, const wchar_t* name, int value) { WriteNumber(key, name, value + 100); }
 
+// Saved network cameras: "NetworkProfiles" holds how many, "NetworkProfileN..." each one, "NetworkProfile" the
+// chosen one. Tumon 0.9 and earlier kept a single camera in NetworkAddress, NetworkUser and NetworkPassword.
+constexpr wchar_t kProfileCount[] = L"NetworkProfiles";
+constexpr wchar_t kProfileChosen[] = L"NetworkProfile";
+
+std::wstring ProfileValue(int index, const wchar_t* part) {
+    return L"NetworkProfile" + std::to_wstring(index) + part;
+}
+
+void ReadNetworkProfiles(HKEY key, Settings* s) {
+    DWORD count = 0, size = sizeof(count);
+    if (RegGetValueW(key, nullptr, kProfileCount, RRF_RT_REG_DWORD, nullptr, &count, &size) != ERROR_SUCCESS) {
+        // No list yet: the single camera of earlier versions becomes the first profile, password included.
+        MigrateSingleNetworkCamera(&s->networkProfiles, &s->networkProfile, ReadString(key, L"NetworkAddress", L""),
+                                   ReadString(key, L"NetworkUser", L""), ReadSecret(key, L"NetworkPassword"),
+                                   L"Camera 1");
+        return;
+    }
+    if (count > kMaxNetworkProfiles) count = kMaxNetworkProfiles;
+    for (int i = 0; i < static_cast<int>(count); ++i) {
+        NetworkProfile profile;
+        profile.name = ReadString(key, ProfileValue(i, L"Name").c_str(), L"");
+        profile.address = ReadString(key, ProfileValue(i, L"Address").c_str(), L"");
+        profile.user = ReadString(key, ProfileValue(i, L"User").c_str(), L"");
+        profile.password = ReadSecret(key, ProfileValue(i, L"Password").c_str());
+        if (profile.name.empty()) profile.name = UniqueProfileName(s->networkProfiles, HostOfAddress(profile.address), L"Camera 1");
+        s->networkProfiles.push_back(std::move(profile));
+    }
+    s->networkProfile = ClampChosen(ReadNumber(key, kProfileChosen, 0, kMaxNetworkProfiles - 1), s->networkProfiles.size());
+}
+
+void WriteNetworkProfiles(HKEY key, const Settings& s) {
+    DWORD before = 0, size = sizeof(before);
+    if (RegGetValueW(key, nullptr, kProfileCount, RRF_RT_REG_DWORD, nullptr, &before, &size) != ERROR_SUCCESS) before = 0;
+    const int count = static_cast<int>(std::min<size_t>(s.networkProfiles.size(), kMaxNetworkProfiles));
+    for (int i = 0; i < count; ++i) {
+        const NetworkProfile& profile = s.networkProfiles[i];
+        WriteString(key, ProfileValue(i, L"Name").c_str(), profile.name);
+        WriteString(key, ProfileValue(i, L"Address").c_str(), profile.address);
+        WriteString(key, ProfileValue(i, L"User").c_str(), profile.user);
+        WriteSecret(key, ProfileValue(i, L"Password").c_str(), profile.password);
+    }
+    for (int i = count; i < static_cast<int>(std::min<DWORD>(before, kMaxNetworkProfiles)); ++i) {  // deleted ones
+        for (const wchar_t* part : {L"Name", L"Address", L"User", L"Password"}) RegDeleteValueW(key, ProfileValue(i, part).c_str());
+    }
+    WriteNumber(key, kProfileCount, count);
+    WriteNumber(key, kProfileChosen, s.networkProfile < 0 ? 0 : s.networkProfile);
+    // The chosen camera is also kept where earlier versions look, so going back to one loses nothing.
+    const NetworkProfile* chosen = ChosenNetworkProfile(s);
+    WriteString(key, L"NetworkAddress", chosen ? chosen->address : L"");
+    WriteString(key, L"NetworkUser", chosen ? chosen->user : L"");
+    WriteSecret(key, L"NetworkPassword", chosen ? chosen->password : L"");
+}
+
 }  // namespace
 
 Settings LoadSettings() {
@@ -88,9 +143,7 @@ Settings LoadSettings() {
     s.camera = ReadString(key, L"Camera", s.camera);
     s.screen = ReadString(key, L"Screen", s.screen);
     s.useNetwork = ReadBool(key, L"UseNetwork", s.useNetwork);
-    s.networkAddress = ReadString(key, L"NetworkAddress", s.networkAddress);
-    s.networkUser = ReadString(key, L"NetworkUser", s.networkUser);
-    s.networkPassword = ReadSecret(key, L"NetworkPassword");
+    ReadNetworkProfiles(key, &s);
     s.usePhone = ReadBool(key, L"UsePhone", s.usePhone);
     s.phoneAddress = ReadString(key, L"PhoneAddress", s.phoneAddress);
     s.phoneCode = ReadSecret(key, L"PhoneCode");
@@ -128,13 +181,14 @@ Settings LoadSettings() {
 
 void SaveSettings(const Settings& s) {
     HKEY key = nullptr;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, kKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS) return;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kKey, 0, nullptr, 0, KEY_SET_VALUE | KEY_QUERY_VALUE, nullptr, &key, nullptr) !=
+        ERROR_SUCCESS) {
+        return;
+    }
     WriteString(key, L"Camera", s.camera);
     WriteString(key, L"Screen", s.screen);
     WriteBool(key, L"UseNetwork", s.useNetwork);
-    WriteString(key, L"NetworkAddress", s.networkAddress);
-    WriteString(key, L"NetworkUser", s.networkUser);
-    WriteSecret(key, L"NetworkPassword", s.networkPassword);
+    WriteNetworkProfiles(key, s);
     WriteBool(key, L"UsePhone", s.usePhone);
     WriteString(key, L"PhoneAddress", s.phoneAddress);
     WriteSecret(key, L"PhoneCode", s.phoneCode);

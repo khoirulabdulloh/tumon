@@ -2,8 +2,10 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "../src/feeder/effects.h"
+#include "network_profiles.h"
 
 namespace tumon {
 
@@ -12,10 +14,11 @@ struct Settings {
     // The chosen screen (its device name), empty when a camera is chosen. A chosen window is never remembered:
     // window titles can hold private things.
     std::wstring screen;
-    bool useNetwork = false;         // the network camera is the chosen source
-    std::wstring networkAddress;     // rtsp://host:port/path, without credentials
-    std::wstring networkUser;
-    std::wstring networkPassword;    // stored encrypted (DPAPI, this Windows user only)
+    bool useNetwork = false;         // a network camera is the chosen source
+    // Saved network cameras, each with its own address and account; the passwords are stored encrypted (DPAPI, this
+    // Windows user only). networkProfile is the chosen one: -1 only when the list is empty.
+    std::vector<NetworkProfile> networkProfiles;
+    int networkProfile = -1;
     bool usePhone = false;           // the Tumon phone app is the chosen source
     std::wstring phoneAddress;       // "host" or "host:port" as shown in the phone app
     std::wstring phoneCode;          // the six digits shown on the phone; stored encrypted like the password
@@ -39,6 +42,13 @@ struct Settings {
     int background = 0;                  // 0 none, 1 slight blur, 2 strong blur, 3..6 a colour, 7 the picture
     std::wstring backgroundPicture;      // path of the chosen picture
 };
+
+// The chosen saved network camera with an address, or nullptr.
+inline const NetworkProfile* ChosenNetworkProfile(const Settings& s) {
+    if (s.networkProfile < 0 || static_cast<size_t>(s.networkProfile) >= s.networkProfiles.size()) return nullptr;
+    const NetworkProfile& profile = s.networkProfiles[s.networkProfile];
+    return profile.address.empty() ? nullptr : &profile;
+}
 
 Settings LoadSettings();
 void SaveSettings(const Settings& settings);

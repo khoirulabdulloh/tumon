@@ -49,6 +49,7 @@ int main(int argc, char** argv) {
         if (!ok) ++failures;
     };
     if (expectFailure) {
+        std::printf("status 0x%08lX\n", static_cast<unsigned long>(hr));
         check(pictures == 0 && FAILED(hr), "no picture and an error is reported");
     } else {
         std::printf("pictures: %d, first after %llu ms, status 0x%08lX\n", pictures, first, static_cast<unsigned long>(hr));

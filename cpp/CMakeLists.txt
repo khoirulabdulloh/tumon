@@ -117,7 +117,7 @@ set_target_properties(tumon_feeder_core tumon_feeder tumon_capture_test tumon_rt
 find_package(Qt6 6.8 QUIET COMPONENTS Widgets)
 if(Qt6_FOUND)
     add_executable(tumon WIN32 app/main.cpp app/main_window.cpp app/theme.cpp app/widgets.cpp app/settings.cpp
-                   app/text_scale.cpp app/update_check.cpp
+                   app/text_scale.cpp app/update_check.cpp app/network_profiles.cpp
                    app/tumon.rc src/source/yuy2_scaler.cpp)
     target_link_libraries(tumon PRIVATE tumon_feeder_core Qt6::Widgets shell32 user32 crypt32 dwmapi winhttp)
     # The manifest is embedded by tumon.rc, so the linker must not add its own.
@@ -182,6 +182,9 @@ add_test(NAME bgra_fit COMMAND test_bgra_fit)
 
 add_executable(test_pip tests/test_pip.cpp src/feeder/pip.cpp)
 add_test(NAME pip COMMAND test_pip)
+
+add_executable(test_network_profiles tests/test_network_profiles.cpp app/network_profiles.cpp)
+add_test(NAME network_profiles COMMAND test_network_profiles)
 
 add_executable(test_mnemonics tests/test_mnemonics.cpp)
 add_test(NAME mnemonics COMMAND test_mnemonics)

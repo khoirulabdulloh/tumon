@@ -11,6 +11,11 @@
 
 namespace tumon {
 
+// What Update() reports when the camera cannot be opened, so the app can say what to check.
+inline const HRESULT kRtspLogin = HRESULT_FROM_WIN32(ERROR_LOGON_FAILURE);           // user name or password refused
+inline const HRESULT kRtspNotFound = HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);        // nothing at that path
+inline const HRESULT kRtspUnreachable = HRESULT_FROM_WIN32(ERROR_HOST_UNREACHABLE);   // no answer from the camera
+
 class RtspSource {
 public:
     static constexpr int kWidth = 1280;
