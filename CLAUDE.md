@@ -38,16 +38,16 @@ Key facts that are easy to miss:
   the user moved to Qt after trying a prototype, replacing the Win32 app of 0.1.0 to 0.3.0; get Qt with
   `packaging/qt/get-qt.ps1`), the feeder engine is `cpp/src/feeder` (shared with the
   console tool), the installer is Inno Setup (`packaging/windows/installer.iss`; compiled; install, upgrade and uninstall
-  verified on the author's PC, unsigned). **v0.1.0 to v0.3.0 are GitHub pre-releases; v0.4.0, v0.5.0, v0.5.1, v0.6.0, v0.7.0, v0.7.1 and v0.8.0 are normal releases** (2026-11-28
-  to 2026-12-09, each with the maintainer's explicit approval; every later release needs their approval again). The published 0.8.0
-  installer is the file that was installed on the build PC; releases must attach the source of Qt and FFmpeg
+  verified on the author's PC, unsigned). **v0.1.0 to v0.3.0 are GitHub pre-releases; v0.4.0, v0.5.0, v0.5.1, v0.6.0, v0.7.0, v0.7.1, v0.8.0, v0.9.0 and v0.9.1 are normal releases** (2026-11-28
+  to 2026-12-12, each with the maintainer's explicit approval; every later release needs their approval again). The published 0.9.1
+  installer was built by the *Windows installer for a release* workflow and is the file the maintainer installed and tested; releases must attach the source of Qt and FFmpeg
   ([releasing](docs/releasing.md)). CI
   (`.github/workflows/ci.yml`) builds on Windows (Qt and FFmpeg included) and runs the CTest tests (seventeen with `TUMON_AI_DIR`, among them `phone_protocol`, `phone_source`, `pip`, `mnemonics`, `effects`, `framing`, `face_finder`, `background` and `segmenter`). Built: camera source DLL, tools, app,
   installer. The app has a preview: it holds the camera
   open only while Start is on, the window is visible, its *Video* tab is open (from 0.4.0) and *Show preview* is ticked.
   The window (maintainer's sketch): header, tab row (Video, Presentation, Effects, Guide, Settings, About), source card,
   preview, status; light (default), dark and system themes; keep high contrast and keyboard behaviour. Screen readers: only a short Narrator
-  try by the maintainer (0.7.1 fixes); walk in `docs/testing-screen-readers.md`. Phone camera: laptop side written (ADR 0008 phase 1, `phone_source.*`, `docs/phone-protocol.md`), Android app `android/` written (Kotlin, framework only, CI job `android`); phase 2 adds mDNS discovery and protocol v2 inside TLS (phone certificate remembered after the first right code, checked before the code is sent); in 0.9.0, prepared (published only on the maintainer's go-ahead); none of it tried on a real phone yet. Do not describe planned things as existing. App strings go into both
+  try by the maintainer (0.7.1 fixes); walk in `docs/testing-screen-readers.md`. Phone camera: laptop side written (ADR 0008 phase 1, `phone_source.*`, `docs/phone-protocol.md`), Android app `android/` written (Kotlin, framework only, CI job `android`); phase 2 adds mDNS discovery and protocol v2 inside TLS (phone certificate remembered after the first right code, checked before the code is sent); released in 0.9.0; none of it tried on a real phone yet. Do not describe planned things as existing. App strings go into both
   tables in `cpp/app/strings.h` (English and Bahasa Indonesia).
 - **Sources (released in 0.3.0):** camera, screen or window ([ADR 0003](docs/decisions/0003-screen-and-window-sources.md)
   lists the privacy rules: never share by itself, switching or a closed window stops sending, titles not saved).

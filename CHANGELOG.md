@@ -30,6 +30,16 @@ Several network cameras saved by name, and clearer network camera errors. Instal
   the commit the draft release points at and attaches it, with the Qt and FFmpeg source archives, to that draft. It
   never publishes. See [releasing](docs/releasing.md#windows-installer-on-github).
 
+### Verified
+- CI builds 0.9.1 on Windows and runs all CTest tests. The workflow *Windows installer for a release* built
+  `Tumon-Setup-0.9.1.exe` (SHA-256 `9c734ecdee4b466e0a07b6b3f135736804b90dc434ea30a48d8f3a76ecae2886`) on GitHub
+  and attached it, with Qt's source and the three FFmpeg source attachments, to the draft release.
+- The maintainer installed that installer and reported that it works well (2026-12-12).
+- `v0.9.1` published as a normal GitHub release (2026-12-12, on the maintainer's instruction), tag on `275af6e`, the
+  merge commit of the release pull request. The published installer is the same file the maintainer tested; all five
+  asset digests are unchanged after publishing, and GitHub's "latest release" names `v0.9.1`. No phone APK is attached
+  (the phone app did not change; 0.9.0's APK still applies).
+
 ## [0.9.0] - 2026-12-09
 
 Your Android phone as a camera, over Wi-Fi or USB (test build of the phone app). Installer: `Tumon-Setup-0.9.0.exe`
