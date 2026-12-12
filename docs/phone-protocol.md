@@ -1,12 +1,15 @@
-# Phone camera protocol, version 2
+# Phone camera protocol, version 3
 
 How the Tumon phone app and Tumon on the laptop talk ([ADR 0008](decisions/0008-phone-camera-over-tcp.md)). The
 laptop side is `cpp/src/feeder/phone_protocol.*` (wire format, unit-tested) and `cpp/src/feeder/phone_source.*`
 (connection and decoding). `tools/phone_test_server.py` is a pretend phone for tests without a phone.
 
 **Status:** both sides exist (Tumon: `phone_source.*`; phone: `android/`), built and tested in CI, not yet tried
-together on a real phone or released. Version 2 runs everything inside TLS (below). Version 1 was the same without
-TLS; it was never released and is no longer accepted by either side.
+together on a real phone or released. Version 3 adds the phone's camera controls (below) and is otherwise version 2,
+which runs everything inside TLS. Both sides still speak version 2 with the other side's 0.9.x release: the phone
+answers a version 2 hello without controls, and Tumon, when a phone closes the connection after a version 3 hello
+without answering (the phone app of 0.9.x), connects once more with a version 2 hello. Version 1 was the same
+without TLS; it was never released and is no longer accepted by either side.
 
 ## Connection
 
@@ -40,7 +43,7 @@ TLS; it was never released and is no longer accepted by either side.
 ## Finding the phone
 
 While Start is on, the phone announces itself with DNS-SD over mDNS: service type `_tumon-camera._tcp`, instance
-name `Tumon - <phone model>`, its port, and the TXT entry `v=2` (the protocol version). Tumon's *Find phones* button
+name `Tumon - <phone model>`, its port, and the TXT entry `v=3` (the newest protocol version it speaks). Tumon's *Find phones* button
 (`cpp/src/feeder/phone_finder.*`, Windows' DNS-SD functions) lists the phones it hears for three seconds; choosing
 one fills in the address. Typing the address by hand always works too, for networks that block multicast and for USB.
 
@@ -49,7 +52,7 @@ one fills in the address. Typing the address by hand always works too, for netwo
 | Bytes | Value |
 |---|---|
 | 0-7 | ASCII `TUMONPH1` |
-| 8 | protocol version, 2 |
+| 8 | protocol version, 3 (2 for a phone app of 0.9.x) |
 | 9 | length of the code, 6 |
 | 10-15 | the pairing code: six ASCII digits shown on the phone |
 
@@ -74,7 +77,7 @@ Each packet is a 13-byte header and a payload:
 | Bytes | Value |
 |---|---|
 | 0-3 | payload length; at most 4 MiB, more breaks the connection |
-| 4 | flags: 1 = parameter sets (SPS and PPS), 2 = key frame |
+| 4 | flags: 1 = parameter sets (SPS and PPS), 2 = key frame, 4 = camera controls (version 3, not a picture) |
 | 5-12 | time the picture was taken, in microseconds (any start) |
 
 - The payload is H.264 in Annex B form (start codes). The phone sends the parameter sets before the first key
@@ -85,6 +88,34 @@ Each packet is a 13-byte header and a payload:
 - Suggested encoding: 1280x720 at 30 pictures per second, 2 to 4 Mbit/s, baseline or main profile without B-frames,
   a key frame every 1 to 2 seconds, low latency on.
 
+## Camera controls (version 3)
+
+A packet with flag 4 carries the camera's controls instead of a picture. The phone sends it when the camera opens,
+after every change (from the laptop or on the phone) and when the other camera is chosen, because each camera offers
+different ones. Tumon never gives it to the decoder. Its payload:
+
+| Bytes | Value |
+|---|---|
+| 0 | number of controls, at most 32 |
+| then per control, 13 bytes | id (1 byte), minimum, maximum and current value (each 4 bytes, signed) |
+
+A control is listed only if this camera has it. Tumon leaves out ids it does not know (a newer phone app) and refuses
+a whole list that is cut short, has a value outside its range, a range upside down or an id twice.
+
+| Id | Control | Values |
+|---|---|---|
+| 1 | Camera | 0 back, 1 front (listed only if the phone has both) |
+| 2 | Zoom | percent, 100 = none, up to the camera's digital zoom (at most 1000) |
+| 3 | Light (torch) | 0 off, 1 on (only a camera with a flash) |
+| 4 | Automatic focus | 0 off, 1 on (only if the lens can also be focused by hand) |
+| 5 | Focus | 0 far (infinity) to 100 the nearest the lens can focus; choosing it turns automatic focus off |
+| 6 | Exposure | the camera's exposure compensation steps, 0 normal |
+| 7 | White balance | 0 automatic, 1 incandescent, 2 fluorescent, 3 daylight, 4 cloudy (a kind the camera lacks counts as automatic) |
+
+Zoom, light and focus start again when the camera changes; exposure and white balance are kept.
+
 ## Laptop to phone after the hello
 
-Nothing yet. Later versions (camera switching, torch) will add messages; the version byte changes when they do.
+With version 3, Tumon may send control changes, 6 bytes each: kind (1 = set), the control's id, and the value
+(4 bytes, signed). The phone ignores a change to a control it did not list or a value outside the range, and closes
+the connection on any other kind. With version 2 Tumon sends nothing after the hello.

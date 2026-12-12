@@ -11,8 +11,8 @@ import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 
 /**
- * Listens for Tumon on the laptop (docs/phone-protocol.md, version 2: everything inside TLS with the phone's own
- * certificate, see [TlsIdentity]). One laptop at a time, and only one that gives the code.
+ * Listens for Tumon on the laptop (docs/phone-protocol.md, version 3, or 2 for Tumon 0.9.x: everything inside TLS
+ * with the phone's own certificate, see [TlsIdentity]). One laptop at a time, and only one that gives the code.
  * [onLaptop] is called when a laptop is accepted (start the camera) and with null when it has gone (stop it).
  */
 class StreamServer(
@@ -66,7 +66,8 @@ class StreamServer(
             val hello = ByteArray(PhoneProtocol.HELLO_SIZE)
             DataInputStream(client.getInputStream()).readFully(hello)
             val given = PhoneProtocol.codeFromHello(hello)
-            if (given == null) {  // not Tumon: say nothing
+            val version = PhoneProtocol.versionOfHello(hello)
+            if (given == null || version == null) {  // not Tumon, or a newer Tumon that will ask again: say nothing
                 client.close()
                 return
             }
@@ -79,7 +80,7 @@ class StreamServer(
                     return
                 }
                 client.soTimeout = 0
-                session = Session(client) {
+                session = Session(client, version) {
                     synchronized(this) { if (current === it) current = null }
                     onLaptop(null)
                 }
@@ -95,14 +96,25 @@ class StreamServer(
         }
     }
 
-    /** One connected laptop: coded pictures are queued here and sent on the connection's thread. */
-    class Session(private val socket: Socket, private val onClosed: (Session) -> Unit) {
+    /**
+     * One connected laptop: coded pictures are queued here and sent on the connection's thread. With protocol
+     * version 3 the laptop may also change camera controls; they are read on a thread of their own.
+     */
+    class Session(private val socket: Socket, val version: Int, private val onClosed: (Session) -> Unit) {
         val address: String = socket.inetAddress?.hostAddress ?: ""
         private val queue = LinkedBlockingDeque<Triple<Int, Long, ByteArray>>()
         @Volatile private var closed = false
         @Volatile private var dropping = false
         /** Called when pictures had to be dropped: the encoder should make a key frame. */
         @Volatile var onDropped: (() -> Unit)? = null
+        /** Called on the reading thread when the laptop changes a camera control (id, value). Version 3 only. */
+        @Volatile var onSet: ((Int, Int) -> Unit)? = null
+
+        /** Tells the laptop what the camera offers. Sent before waiting pictures; nothing for an older Tumon. */
+        fun sendControls(list: List<PhoneProtocol.Control>) {
+            if (closed || version < PhoneProtocol.VERSION) return
+            queue.offerFirst(Triple(PhoneProtocol.FLAG_CONTROLS, 0L, PhoneProtocol.controls(list)))
+        }
 
         /** Called by the encoder. Never blocks: on a slow network old pictures are dropped until the next key frame. */
         fun offer(flags: Int, timestampUs: Long, data: ByteArray) {
@@ -121,6 +133,7 @@ class StreamServer(
         }
 
         fun run() {
+            if (version >= PhoneProtocol.VERSION) Thread({ readChanges() }, "Tumon controls").start()
             try {
                 val out = socket.getOutputStream().buffered(64 * 1024)
                 while (!closed) {
@@ -138,6 +151,20 @@ class StreamServer(
             } finally {
                 close()
             }
+        }
+
+        private fun readChanges() {
+            try {
+                val input = DataInputStream(socket.getInputStream())
+                val message = ByteArray(PhoneProtocol.SET_SIZE)
+                while (!closed) {
+                    input.readFully(message)
+                    val (id, value) = PhoneProtocol.parseSet(message) ?: break  // not a change: a broken laptop
+                    onSet?.invoke(id, value)
+                }
+            } catch (_: IOException) {
+            }
+            close()  // the laptop has gone (or sent something broken)
         }
 
         @Synchronized

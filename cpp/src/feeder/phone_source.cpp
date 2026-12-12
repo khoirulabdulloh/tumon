@@ -31,6 +31,8 @@ namespace {
 
 constexpr ULONGLONG kConnectLimitMs = 5000;   // to reach the phone and hear its answer
 constexpr ULONGLONG kSilenceLimitMs = 10000;  // nothing from the phone for this long = give up (it sends keep-alives)
+// The phone closed the connection after a version 3 hello without answering: an older phone app. Never leaves this file.
+constexpr HRESULT kTryOlderVersion = HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
 
 bool StartWinsock() {
     static const bool started = [] {
@@ -52,9 +54,14 @@ struct PhoneSource::State {
     std::atomic<bool> stop{false};
     std::atomic<long> error{S_OK};  // set once, when the thread gives up
 
+    uint8_t version = kPhoneVersion;  // lowered to kPhoneOldVersion for an older phone app
+
     std::mutex lock;
     std::vector<uint8_t> latest;  // guarded by lock
     bool fresh = false;
+    std::vector<PhoneControl> controls;  // guarded by lock
+    unsigned controlsChange = 0;
+    std::vector<std::pair<PhoneControlId, int32_t>> pending;  // changes not sent yet; guarded by lock
 
     void Run();
     HRESULT Connect(SOCKET* out);
@@ -159,12 +166,18 @@ HRESULT PhoneSource::State::Stream(SOCKET s) {
     if (!pin.empty() && seen != pin) return kPhoneCertChanged;
 
     // Hello, then the phone's answer.
-    if (FAILED(tls.Encrypt(BuildPhoneHello(code).data(), kPhoneHelloSize, &out)) || !SendAll(s, out, answerBy)) return lost;
+    if (FAILED(tls.Encrypt(BuildPhoneHello(code, version).data(), kPhoneHelloSize, &out)) || !SendAll(s, out, answerBy)) {
+        return lost;
+    }
     std::vector<uint8_t> plain;
     if (tls.Decrypt(nullptr, 0, &plain) != S_OK) return lost;  // bytes that came with the end of the handshake
     while (plain.size() < kPhoneReplySize) {
         const int n = receive(answerBy);
-        if (n <= 0 || tls.Decrypt(buffer.data(), static_cast<size_t>(n), &plain) != S_OK) return lost;
+        if (n == 0 && version > kPhoneOldVersion) return kTryOlderVersion;  // closed without a word
+        if (n < 0) return lost;
+        const HRESULT opened = tls.Decrypt(buffer.data(), static_cast<size_t>(n), &plain);
+        if (opened == S_FALSE && plain.size() < kPhoneReplySize && version > kPhoneOldVersion) return kTryOlderVersion;
+        if (opened != S_OK) return lost;
     }
     PhoneReply reply;
     if (!ParsePhoneReply(plain.data(), plain.size(), &reply)) return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
@@ -200,9 +213,24 @@ HRESULT PhoneSource::State::Stream(SOCKET s) {
         std::vector<uint8_t> unit, canvas;
         ULONGLONG lastHeard = GetTickCount64();
         bool first = true;
+        std::vector<std::pair<PhoneControlId, int32_t>> changes;
         while (!stop) {
+            {
+                std::lock_guard<std::mutex> hold(lock);
+                changes.swap(pending);
+            }
+            if (version >= kPhoneVersion) {
+                bool sent = true;
+                for (const auto& change : changes) {
+                    const std::vector<uint8_t> message = BuildPhoneSet(change.first, change.second);
+                    sent = sent && SUCCEEDED(tls.Encrypt(message.data(), message.size(), &out)) &&
+                           SendAll(s, out, GetTickCount64() + kConnectLimitMs);
+                }
+                if (!sent) break;
+            }
+            changes.clear();
             if (!first) {
-                const int ready = Wait(s, false, GetTickCount64() + 200);
+                const int ready = Wait(s, false, GetTickCount64() + 50);  // short, so control changes go out quickly
                 if (ready < 0) break;
                 if (ready == 0) {
                     if (GetTickCount64() - lastHeard > kSilenceLimitMs) break;
@@ -225,6 +253,16 @@ HRESULT PhoneSource::State::Stream(SOCKET s) {
                 break;
             }
             while (reader.Next(&incoming)) {
+                if (incoming.flags & kPhoneControls) {
+                    std::vector<PhoneControl> list;
+                    if (!ParsePhoneControls(incoming.payload, &list)) continue;  // a broken list is not used
+                    std::lock_guard<std::mutex> hold(lock);
+                    if (list != controls) {
+                        controls.swap(list);
+                        ++controlsChange;
+                    }
+                    continue;
+                }
                 if (!units.Take(incoming, &unit)) continue;
                 if (av_new_packet(packet, static_cast<int>(unit.size())) < 0) continue;
                 memcpy(packet->data, unit.data(), unit.size());
@@ -261,6 +299,16 @@ void PhoneSource::State::Run() {
         result = Stream(s);
         shutdown(s, SD_BOTH);
         closesocket(s);
+    }
+    if (result == kTryOlderVersion && !stop) {  // an older phone app: the same again, without camera controls
+        version = kPhoneOldVersion;
+        s = INVALID_SOCKET;
+        result = Connect(&s);
+        if (SUCCEEDED(result)) {
+            result = Stream(s);
+            shutdown(s, SD_BOTH);
+            closesocket(s);
+        }
     }
     if (!stop) error = FAILED(result) ? result : HRESULT_FROM_WIN32(ERROR_CONNECTION_UNAVAIL);
 }
@@ -300,6 +348,30 @@ std::string PhoneSource::Fingerprint() const {
     return state_->fingerprint;
 }
 
+std::vector<PhoneControl> PhoneSource::Controls() const {
+    if (!state_) return {};
+    std::lock_guard<std::mutex> hold(state_->lock);
+    return state_->controls;
+}
+
+unsigned PhoneSource::ControlsChange() const {
+    if (!state_) return 0;
+    std::lock_guard<std::mutex> hold(state_->lock);
+    return state_->controlsChange;
+}
+
+void PhoneSource::SetControl(PhoneControlId id, int32_t value) {
+    if (!state_) return;
+    std::lock_guard<std::mutex> hold(state_->lock);
+    for (PhoneControl& c : state_->controls) {  // shown at once; the phone confirms with its next list
+        if (c.id == id && value >= c.minimum && value <= c.maximum && c.value != value) {
+            c.value = value;
+            ++state_->controlsChange;
+        }
+    }
+    if (state_->pending.size() < 64) state_->pending.emplace_back(id, value);
+}
+
 HRESULT PhoneSource::Update(bool* changed) {
     *changed = false;
     if (!state_) return E_UNEXPECTED;
@@ -327,6 +399,9 @@ PhoneSource::~PhoneSource() = default;
 bool PhoneSource::Supported() { return false; }
 HRESULT PhoneSource::Open(const std::string&, const std::string&, const std::string&) { return E_NOTIMPL; }
 std::string PhoneSource::Fingerprint() const { return std::string(); }
+std::vector<PhoneControl> PhoneSource::Controls() const { return {}; }
+unsigned PhoneSource::ControlsChange() const { return 0; }
+void PhoneSource::SetControl(PhoneControlId, int32_t) {}
 void PhoneSource::Close() {}
 HRESULT PhoneSource::Update(bool* changed) {
     *changed = false;

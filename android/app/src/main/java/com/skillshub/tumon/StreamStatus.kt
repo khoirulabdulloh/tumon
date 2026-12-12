@@ -29,6 +29,11 @@ object StreamStatus {
         main.post { listeners.toList().forEach { it() } }
     }
 
+    /** Tells the screen that something it shows changed (for example the camera chosen from the laptop). */
+    fun changed() {
+        main.post { listeners.toList().forEach { it() } }
+    }
+
     fun listen(listener: () -> Unit) {
         listeners += listener
     }

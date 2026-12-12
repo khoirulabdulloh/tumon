@@ -13,10 +13,12 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "effects.h"
 #include "framing.h"
+#include "phone_protocol.h"
 #include "pip.h"
 
 namespace tumon {
@@ -88,6 +90,8 @@ struct FeederStatus {
     bool backgroundProblem = false;
     // Phone camera: the phone's certificate fingerprint once it accepted the code; to remember when pairing.
     std::string phoneFingerprint;
+    // Phone camera: the phone's camera controls (empty with an older phone app, or before they arrive).
+    std::vector<PhoneControl> phoneControls;
 };
 
 // What is put behind the person in camera pictures. Picture: Finishing::background (a colour is a picture too).
@@ -135,6 +139,11 @@ public:
     void CheckFraming() { framingAsked_ = true; }
     // While true, changes of the face's position are reported, whenever the camera is open for another reason.
     void SetFramingHints(bool wanted) { framingHints_ = wanted; }
+    // Phone camera: asks the phone to change one of its camera controls (FeederStatus::phoneControls).
+    void SetPhoneControl(PhoneControlId id, int32_t value) {
+        std::lock_guard<std::mutex> hold(phoneLock_);
+        if (phoneChanges_.size() < 64) phoneChanges_.emplace_back(id, value);
+    }
     // Moves or resizes the small picture while sending.
     void SetInsetLayout(Corner corner, InsetSize size) {
         insetCorner_ = static_cast<int>(corner);
@@ -152,6 +161,8 @@ private:
     std::atomic<bool> framingHints_{false};
     std::atomic<int> insetCorner_{static_cast<int>(Corner::BottomRight)};
     std::atomic<int> insetSize_{static_cast<int>(InsetSize::Medium)};
+    std::mutex phoneLock_;
+    std::vector<std::pair<PhoneControlId, int32_t>> phoneChanges_;
     std::mutex finishingLock_;
     Finishing finishing_;
     std::atomic<unsigned> finishingChange_{1};

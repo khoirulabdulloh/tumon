@@ -107,7 +107,8 @@ cameras but not pure DirectShow filters, and a listed camera must **start** with
   [ADR 0008](docs/decisions/0008-phone-camera-over-tcp.md), waiting for the maintainer's acceptance.
 - [ ] Phone controls (ADR 0008 phase 4), in steps: (1) on the phone: preview while sending, switch cameras without
   reconnecting, mirror the preview, grid, dim the screen (written, not tried on a real phone yet); (2) picture
-  controls from Tumon over the protocol: zoom, focus, exposure, white balance, torch (planned); (3) the phone's
+  controls from Tumon over the protocol: camera, zoom, focus, exposure, white balance, torch (written, protocol
+  version 3, not tried on a real phone yet); (3) the phone's
   microphone (planned, needs its own decision).
 - [ ] iPhone app (stretch).
 

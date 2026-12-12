@@ -37,6 +37,7 @@ class MainActivity : Activity() {
     private lateinit var preview: TextureView
     private lateinit var grid: GridOverlay
     private var previewSurface: Surface? = null
+    private var shownFront: Boolean? = null  // the camera the preview was last fitted for
     private val listener = { show() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -231,6 +232,13 @@ class MainActivity : Activity() {
     private fun show() {
         val state = StreamStatus.state
         val sending = state == StreamStatus.State.SENDING
+        // The camera may also be chosen from the laptop.
+        val front = prefs.frontCamera
+        findViewById<RadioButton>(if (front) R.id.camera_front else R.id.camera_back).let { if (!it.isChecked) it.isChecked = true }
+        if (front != shownFront) {
+            shownFront = front
+            sizePreviewBox()
+        }
         previewBox.visibility = if (sending) View.VISIBLE else View.GONE
         grid.visibility = if (prefs.showGrid) View.VISIBLE else View.GONE
         keepScreen(sending)

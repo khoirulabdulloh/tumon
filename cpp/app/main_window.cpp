@@ -26,6 +26,7 @@
 #include <QRadioButton>
 #include <QScreen>
 #include <QShortcut>
+#include <QSignalBlocker>
 #include <QSlider>
 #include <QStackedWidget>
 #include <QStyleHints>
@@ -321,6 +322,13 @@ QWidget* MainWindow::BuildVideoPage() {
     layout->addLayout(position);
     positionCheck_->setVisible(FaceFinder::Supported());
     positionKeep_->setVisible(FaceFinder::Supported());
+    // The phone's camera controls, while a phone app that offers them is sending.
+    phoneBox_ = new QWidget;
+    auto* phoneLayout = new QVBoxLayout(phoneBox_);
+    phoneLayout->setContentsMargins(0, 4, 0, 0);
+    phoneLayout->addWidget(phoneHeading_ = Heading());
+    phoneBox_->setVisible(false);
+    layout->addWidget(phoneBox_);
     connect(positionCheck_, &QPushButton::clicked, this, [this] { CheckPosition(); });
     connect(positionKeep_, &QCheckBox::toggled, this, [this](bool on) {
         settings_.positionHints = on;
@@ -339,6 +347,126 @@ QWidget* MainWindow::BuildVideoPage() {
         UpdatePreview();
     });
     return card;
+}
+
+// How a phone control's value is shown beside its slider: zoom as "1.5x", exposure with its sign.
+static QString PhoneValueText(PhoneControlId id, int value) {
+    if (id == PhoneControlId::Zoom) return QString::number(value / 100.0, 'f', 1) + QStringLiteral("x");
+    if (id == PhoneControlId::Exposure && value > 0) return QStringLiteral("+") + QString::number(value);
+    return QString::number(value);
+}
+
+// The phone's camera controls (docs/phone-protocol.md, version 3). Each change goes to the phone at once; the phone
+// answers with its list, which then only updates the values shown.
+void MainWindow::BuildPhoneControls(const std::vector<PhoneControl>& controls) {
+    const Strings& t = *text_;
+    delete phoneControls_;
+    phoneControls_ = new QWidget;
+    auto* grid = new QGridLayout(phoneControls_);
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setColumnStretch(1, 1);
+    int row = 0;
+    auto send = [this](PhoneControlId id, int value) { feeder_.SetPhoneControl(id, value); };
+    auto labelled = [&](const wchar_t* text, QWidget* control, QLabel* value = nullptr) {
+        auto* label = new QLabel(T(text));
+        label->setBuddy(control);
+        control->setAccessibleName(Plain(text));
+        grid->addWidget(label, row, 0);
+        grid->addWidget(control, row, 1);
+        if (value) grid->addWidget(value, row, 2);
+        ++row;
+    };
+    auto slider = [&](const PhoneControl& c, int step) {
+        auto* s = new QSlider(Qt::Horizontal);
+        s->setRange(c.minimum, c.maximum);
+        s->setSingleStep(step);
+        s->setPageStep(step * 5);
+        s->setValue(c.value);
+        s->setProperty("phoneControl", static_cast<int>(c.id));
+        return s;
+    };
+    for (const PhoneControl& c : controls) {
+        switch (c.id) {
+            case PhoneControlId::Camera:
+            case PhoneControlId::WhiteBalance: {
+                auto* box = new QComboBox;
+                if (c.id == PhoneControlId::Camera) {
+                    box->addItems({T(t.phoneCameraBack), T(t.phoneCameraFront)});
+                } else {
+                    for (const wchar_t* name : t.phoneWhiteBalances) box->addItem(T(name));
+                }
+                while (box->count() > c.maximum + 1) box->removeItem(box->count() - 1);
+                box->setCurrentIndex(c.value);
+                box->setProperty("phoneControl", static_cast<int>(c.id));
+                const PhoneControlId id = c.id;
+                connect(box, &QComboBox::activated, this, [send, id](int index) { send(id, index); });
+                labelled(c.id == PhoneControlId::Camera ? t.phoneControlCamera : t.phoneControlWhiteBalance, box);
+                break;
+            }
+            case PhoneControlId::Torch:
+            case PhoneControlId::Autofocus: {
+                auto* box = new QCheckBox(T(c.id == PhoneControlId::Torch ? t.phoneControlTorch : t.phoneControlAutofocus));
+                box->setFocusPolicy(Qt::TabFocus);
+                box->setChecked(c.value != 0);
+                box->setProperty("phoneControl", static_cast<int>(c.id));
+                const PhoneControlId id = c.id;
+                connect(box, &QCheckBox::clicked, this, [send, id](bool on) { send(id, on ? 1 : 0); });
+                grid->addWidget(box, row++, 0, 1, 3);
+                break;
+            }
+            case PhoneControlId::Zoom:
+            case PhoneControlId::Focus:
+            case PhoneControlId::Exposure: {
+                auto* s = slider(c, c.id == PhoneControlId::Zoom ? 10 : c.id == PhoneControlId::Focus ? 5 : 1);
+                auto* value = new QLabel(PhoneValueText(c.id, c.value));
+                value->setMinimumWidth(48);
+                value->setProperty("phoneValue", static_cast<int>(c.id));
+                const PhoneControlId id = c.id;
+                connect(s, &QSlider::valueChanged, this, [send, id, value](int v) {
+                    value->setText(PhoneValueText(id, v));
+                    send(id, v);
+                });
+                labelled(c.id == PhoneControlId::Zoom    ? t.phoneControlZoom
+                         : c.id == PhoneControlId::Focus ? t.phoneControlFocus
+                                                         : t.phoneControlExposure,
+                         s, value);
+                break;
+            }
+        }
+    }
+    phoneBox_->layout()->addWidget(phoneControls_);
+}
+
+void MainWindow::UpdatePhoneControls(const std::vector<PhoneControl>& controls) {
+    bool sameKinds = controls.size() == phoneShown_.size();
+    for (size_t i = 0; sameKinds && i < controls.size(); ++i) {
+        sameKinds = controls[i].id == phoneShown_[i].id && controls[i].minimum == phoneShown_[i].minimum &&
+                    controls[i].maximum == phoneShown_[i].maximum;
+    }
+    if (!sameKinds || !phoneControls_) BuildPhoneControls(controls);
+    for (const PhoneControl& c : controls) {
+        QSlider* slider = nullptr;
+        for (QWidget* w : phoneControls_->findChildren<QWidget*>()) {
+            if (w->property("phoneControl").toInt() != static_cast<int>(c.id)) continue;
+            QSignalBlocker quiet(w);  // showing the phone's value is not a change to send back
+            if (auto* s = qobject_cast<QSlider*>(w)) {
+                slider = s;
+                if (!s->isSliderDown()) s->setValue(c.value);  // not while the user drags it
+            } else if (auto* b = qobject_cast<QComboBox*>(w)) {
+                b->setCurrentIndex(c.value);
+            } else if (auto* b = qobject_cast<QCheckBox*>(w)) {
+                b->setChecked(c.value != 0);
+            }
+        }
+        for (QLabel* l : phoneControls_->findChildren<QLabel*>()) {
+            if (slider && l->property("phoneValue").toInt() == static_cast<int>(c.id)) {
+                l->setText(PhoneValueText(c.id, slider->value()));
+            }
+        }
+    }
+    phoneShown_ = controls;
+    phoneHeading_->setText(T(text_->phoneControlsHeading));
+    phoneBox_->setVisible(!controls.empty());
 }
 
 // A camera in a corner of a screen, window or network picture, as meeting programs show a presenter.
@@ -969,6 +1097,8 @@ void MainWindow::Retranslate() {
     showPreview_->setText(T(t.showPreview));
     positionCheck_->setText(T(t.positionCheck));
     positionKeep_->setText(T(t.positionKeep));
+    BuildPhoneControls(phoneShown_);  // in the new language
+    UpdatePhoneControls(phoneShown_);
     if (positionText_->isVisibleTo(this)) SayPosition(std::wstring(), false);  // it was in the other language
     insetPreviewLabel_->setText(T(t.previewLabel));
     insetEnable_->setText(T(t.insetEnable));
@@ -1599,6 +1729,7 @@ void MainWindow::StartSending() {
     lastStatus_ = FeederStatus{};
     lastStatus_.state = FeederState::Waiting;
     shownState_ = FeederState::Stopped;
+    UpdatePhoneControls({});
 
     options.onPicture = [this, session](const uint8_t* yuy2, int width, int height, int stride) {
         if (session == session_) OnPicture(yuy2, width, height, stride);
@@ -1634,6 +1765,7 @@ void MainWindow::StopSending(bool announce) {
     lastStatus_ = FeederStatus{};
     shownState_ = FeederState::Stopped;
     quietUntil_ = 0;
+    UpdatePhoneControls({});
     SayPosition(std::wstring(), false);
     SetIcons();
     UpdateInsetControls();
@@ -1650,6 +1782,7 @@ void MainWindow::OnStatus(const FeederStatus& status) {
                          (status.consumers > 0) != (lastStatus_.consumers > 0);
     lastStatus_ = status;
     shownState_ = status.state;
+    if (status.phoneControls != phoneShown_) UpdatePhoneControls(status.phoneControls);
     // The first time the phone accepts the code, remember its certificate: from then on only that phone is used.
     if (sendingKind_ == SourceKind::Phone && settings_.phonePin.empty() && !status.phoneFingerprint.empty()) {
         settings_.phonePin = QString::fromStdString(status.phoneFingerprint).toStdWString();

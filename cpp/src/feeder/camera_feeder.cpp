@@ -555,6 +555,7 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
     Segmenter segmenter;
     BehindThePerson behindMain, behindInset;
     bool backgroundProblemSeen = false;
+    unsigned phoneControlsSeen = 0;  // PhoneSource::ControlsChange() last reported
     // Advice about the face's position.
     FaceFinder faceFinder;
     HintTracker hints;
@@ -632,6 +633,8 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
         capture.Close();
         network.Close();
         phone.Close();
+        phoneControlsSeen = 0;
+        status.phoneControls.clear();
     };
     uint64_t sentAtLastReport = 0;
     ULONGLONG lastReport = GetTickCount64();
@@ -755,6 +758,19 @@ void CameraFeeder::Run(FeederOptions options, Callback callback) {
             bool changed = false;
             hr = isPhone ? phone.Update(&changed) : isNetwork ? network.Update(&changed) : capture.Update(&changed);
             const std::vector<uint8_t>& picture = isPhone ? phone.Picture() : isNetwork ? network.Picture() : capture.Picture();
+            if (isPhone && SUCCEEDED(hr)) {
+                std::vector<std::pair<PhoneControlId, int32_t>> changes;
+                {
+                    std::lock_guard<std::mutex> hold(phoneLock_);
+                    changes.swap(phoneChanges_);
+                }
+                for (const auto& change : changes) phone.SetControl(change.first, change.second);
+                if (phone.ControlsChange() != phoneControlsSeen) {
+                    phoneControlsSeen = phone.ControlsChange();
+                    status.phoneControls = phone.Controls();
+                    if (announced) report(FeederState::Streaming);
+                }
+            }
             if (useInset && SUCCEEDED(hr) && !inset.Running()) inset.Start(options.insetCamera);
             if (isNetwork && SUCCEEDED(hr) && !picture.empty() && !announced) {
                 announced = true;

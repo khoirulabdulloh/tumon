@@ -21,6 +21,9 @@ Not released: the APK from CI is a debug build.
    reconnecting. Under *This phone's screen*: **Mirror the preview** (only the phone's screen; for the laptop's
    picture use *Mirror* on Tumon's *Effects* tab), **Show a grid** (rule of thirds, only on the phone) and **Dim the
    screen while sending** (to save power).
+7. Tumon on the laptop (the same or a newer version) can change the camera too: under *Phone camera* on its *Video*
+   tab it offers the back or front camera, zoom, the light, focus, exposure and white balance, as far as this
+   phone's camera has them. Zoom, light and focus start again when the camera changes.
 
 Over USB: turn on **USB debugging** in the phone's developer options, connect the cable, allow the computer on the
 phone, and press *Connect over USB* in Tumon's phone camera settings (it runs `adb forward tcp:47810 tcp:47810` and
