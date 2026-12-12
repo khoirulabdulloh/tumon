@@ -33,8 +33,8 @@
 </p>
 
 > **Early version.** Tried on one Windows 11 PC with TeamTalk 5.23 and its built-in camera. The installer is **not
-> code-signed**. Read the [known limitations](docs/release-notes/v0.9.0.md#known-limitations) first.
-> Bahasa Indonesia: lihat [catatan rilis](docs/release-notes/v0.9.0.md#bahasa-indonesia).
+> code-signed**. Read the [known limitations](docs/release-notes/v0.9.1.md#known-limitations) first.
+> Bahasa Indonesia: lihat [catatan rilis](docs/release-notes/v0.9.1.md#bahasa-indonesia).
 
 <p align="center">
   <a href="#a-tour">A tour</a> ·
