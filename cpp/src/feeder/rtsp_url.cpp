@@ -47,4 +47,30 @@ bool ComposeRtspUrl(const std::string& address, const std::string& user, const s
     return true;
 }
 
+namespace {
+
+// FFmpeg's FFERRTAG: the negative of four characters packed into a number.
+constexpr int ErrorTag(int a, int b, int c, int d) { return -(a | (b << 8) | (c << 16) | (d << 24)); }
+
+}  // namespace
+
+RtspFailure ClassifyRtspError(int averror) {
+    switch (averror) {
+        case ErrorTag(0xF8, '4', '0', '1'):  // AVERROR_HTTP_UNAUTHORIZED, used for RTSP too
+        case ErrorTag(0xF8, '4', '0', '3'):  // AVERROR_HTTP_FORBIDDEN
+            return RtspFailure::Login;
+        case ErrorTag(0xF8, '4', '0', '4'):  // AVERROR_HTTP_NOT_FOUND
+            return RtspFailure::NotFound;
+        case ErrorTag('E', 'X', 'I', 'T'):  // AVERROR_EXIT: Tumon stopped the wait after no answer for a while
+        case -5:                            // AVERROR(EIO): FFmpeg's answer when the host name is not found
+        case -107: case -10061:             // ECONNREFUSED, WSAECONNREFUSED
+        case -138: case -10060:             // ETIMEDOUT, WSAETIMEDOUT
+        case -110: case -10065:             // EHOSTUNREACH, WSAEHOSTUNREACH
+        case -118: case -10051:             // ENETUNREACH, WSAENETUNREACH
+            return RtspFailure::Unreachable;
+        default:
+            return RtspFailure::Other;
+    }
+}
+
 }  // namespace tumon

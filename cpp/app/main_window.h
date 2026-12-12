@@ -69,6 +69,7 @@ private:
         std::wstring device;  // screens: the device name to remember
         HMONITOR monitor = nullptr;
         HWND window = nullptr;
+        int profile = -1;     // network cameras: the saved camera (index), -1 for the unconfigured entry
     };
 
     void Build();

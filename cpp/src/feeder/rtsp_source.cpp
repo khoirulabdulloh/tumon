@@ -17,12 +17,27 @@ extern "C" {
 #pragma warning(pop)
 
 #include "ffmpeg_yuy2.h"
+#include "rtsp_url.h"
 
 namespace tumon {
 
 namespace {
 
 constexpr ULONGLONG kSilenceLimitMs = 10000;  // nothing from the camera for this long = give up and reconnect
+
+HRESULT OpenFailure(int averror) {
+    switch (ClassifyRtspError(averror)) {
+        case RtspFailure::Login: return kRtspLogin;
+        case RtspFailure::NotFound: return kRtspNotFound;
+        case RtspFailure::Unreachable: return kRtspUnreachable;
+        case RtspFailure::Other: break;
+    }
+    return HRESULT_FROM_WIN32(ERROR_CONNECTION_UNAVAIL);
+}
+
+// ClassifyRtspError() knows FFmpeg's numbers without its headers; they must stay the same.
+static_assert(AVERROR_HTTP_UNAUTHORIZED == -(0xF8 | ('4' << 8) | ('0' << 16) | ('1' << 24)), "FFmpeg error tags");
+static_assert(AVERROR_EXIT == -('E' | ('X' << 8) | ('I' << 16) | ('T' << 24)), "FFmpeg error tags");
 
 }  // namespace
 
@@ -86,7 +101,10 @@ void RtspSource::State::Run() {
         av_dict_set(&options, "allowed_media_types", "video", 0);
         const int opened = avformat_open_input(&format, url.c_str(), nullptr, &options);
         av_dict_free(&options);
-        if (opened < 0) break;  // avformat_open_input has freed the context
+        if (opened < 0) {  // avformat_open_input has freed the context
+            failure = OpenFailure(opened);
+            break;
+        }
         lastHeard = GetTickCount64();
         format->probesize = 1 << 20;
         format->max_analyze_duration = 2 * AV_TIME_BASE;

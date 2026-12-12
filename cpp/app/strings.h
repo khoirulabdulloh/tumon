@@ -181,6 +181,21 @@ struct Strings {
     const wchar_t* phoneUsbNotAllowed;
     const wchar_t* phoneUsbMany;
     const wchar_t* phoneUsbFailed;
+
+    // Saved network cameras.
+    const wchar_t* sourceNetworkNamed;  // %ls: the saved camera's name
+    const wchar_t* networkProfileLabel;
+    const wchar_t* networkProfileNone;
+    const wchar_t* networkSaveNew;
+    const wchar_t* networkDelete;
+    const wchar_t* networkNameTitle;
+    const wchar_t* networkNameLabel;
+    const wchar_t* networkDeleteAsk;  // %ls: the saved camera's name
+    const wchar_t* networkDefaultName;  // %d
+    const wchar_t* networkProfilesNote;
+    const wchar_t* statusNetworkLogin;
+    const wchar_t* statusNetworkNotFound;
+    const wchar_t* statusNetworkUnreachable;
 };
 
 inline const Strings kEnglish = {
@@ -381,6 +396,24 @@ inline const Strings kEnglish = {
     L"try again.",
     L"More than one phone is connected over USB. Leave only the one to use connected, then try again.",
     L"The USB connection could not be set up. Check the cable and USB debugging, then try again.",
+
+    L"Network camera: %ls",
+    L"Saved &cameras:",
+    L"No saved cameras yet",
+    L"Save as &new...",
+    L"&Delete",
+    L"Save network camera",
+    L"&Name for this camera:",
+    L"Delete the saved camera \"%ls\"?",
+    L"Camera %d",
+    L"Choose a saved camera to fill in its settings. Changes, new and deleted cameras are kept when you press OK. "
+    L"Each saved camera is also in the Video source list.",
+    L"The network camera refused the user name or password. Tumon does not try again by itself, as that could lock "
+    L"the camera account: correct it in Network camera settings, or press Stop and then Start.",
+    L"The network camera answered, but has no video at this address. Check the path after the port (for example "
+    L"/stream1) in the camera's manual or app.",
+    L"The network camera cannot be reached. Tumon will try again. Check that the camera is on, the address, and that "
+    L"the camera is on the same network.",
 };
 
 inline const Strings kIndonesian = {
@@ -580,6 +613,24 @@ inline const Strings kIndonesian = {
     L"HP belum mengizinkan komputer ini. Buka kunci HP, ketuk Izinkan pada pertanyaan debugging USB, lalu coba lagi.",
     L"Lebih dari satu HP tersambung lewat USB. Sambungkan hanya HP yang akan dipakai, lalu coba lagi.",
     L"Sambungan USB tidak bisa disiapkan. Periksa kabel dan debugging USB, lalu coba lagi.",
+
+    L"Kamera jaringan: %ls",
+    L"Kamera &tersimpan:",
+    L"Belum ada kamera tersimpan",
+    L"Simpan sebagai &baru...",
+    L"&Hapus",
+    L"Simpan kamera jaringan",
+    L"&Nama kamera ini:",
+    L"Hapus kamera tersimpan \"%ls\"?",
+    L"Kamera %d",
+    L"Pilih kamera tersimpan untuk mengisi pengaturannya. Perubahan, kamera baru, dan kamera yang dihapus disimpan "
+    L"saat Anda menekan OK. Setiap kamera tersimpan juga ada di daftar Sumber video.",
+    L"Kamera jaringan menolak nama pengguna atau kata sandi. Tumon tidak mencoba lagi sendiri, karena bisa mengunci "
+    L"akun kamera: perbaiki di Pengaturan kamera jaringan, atau tekan Hentikan lalu Mulai.",
+    L"Kamera jaringan menjawab, tetapi tidak ada video di alamat ini. Periksa bagian setelah port (misalnya /stream1) "
+    L"di buku panduan atau aplikasi kamera.",
+    L"Kamera jaringan tidak dapat dihubungi. Tumon akan mencoba lagi. Periksa bahwa kamera menyala, alamatnya, dan "
+    L"bahwa kamera ada di jaringan yang sama.",
 };
 
 }  // namespace tumon

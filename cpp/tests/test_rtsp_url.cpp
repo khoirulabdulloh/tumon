@@ -35,6 +35,19 @@ int main() {
     Check(!tumon::ComposeRtspUrl("rtsp://cam/a b", "", "", &url), "space refused");
     Check(!tumon::ComposeRtspUrl("rtsp://cam/a\r\nX: y", "", "", &url), "line breaks refused");
     Check(url == "unchanged", "a refused address changes nothing");
+
+    using tumon::RtspFailure;
+    auto tag = [](int a, int b, int c, int d) { return -(a | (b << 8) | (c << 16) | (d << 24)); };
+    Check(tumon::ClassifyRtspError(tag(0xF8, '4', '0', '1')) == RtspFailure::Login, "401 is a refused account");
+    Check(tumon::ClassifyRtspError(tag(0xF8, '4', '0', '3')) == RtspFailure::Login, "403 is a refused account");
+    Check(tumon::ClassifyRtspError(tag(0xF8, '4', '0', '4')) == RtspFailure::NotFound, "404 is a wrong path");
+    Check(tumon::ClassifyRtspError(tag('E', 'X', 'I', 'T')) == RtspFailure::Unreachable, "no answer in time");
+    Check(tumon::ClassifyRtspError(-10061) == RtspFailure::Unreachable, "connection refused (Winsock)");
+    Check(tumon::ClassifyRtspError(-107) == RtspFailure::Unreachable, "connection refused (errno)");
+    Check(tumon::ClassifyRtspError(-10060) == RtspFailure::Unreachable, "timed out");
+    Check(tumon::ClassifyRtspError(-5) == RtspFailure::Unreachable, "host name not found");
+    Check(tumon::ClassifyRtspError(tag(0xF8, '5', 'X', 'X')) == RtspFailure::Other, "a camera error is something else");
+    Check(tumon::ClassifyRtspError(-22) == RtspFailure::Other, "invalid data is something else");
     if (g_failures == 0) std::printf("All address checks passed.\n");
     return g_failures == 0 ? 0 : 1;
 }

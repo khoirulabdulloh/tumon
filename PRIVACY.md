@@ -32,8 +32,8 @@ sends data anywhere.*
   titles are not saved.
 - **Network (RTSP) cameras (from 0.3.0).** Only if you set one up and use it, Tumon connects over
   your network to the address you typed and receives that camera's video. Nothing goes to a server of ours. The
-  address and user name are stored in your Windows user's registry and the password is stored there encrypted with
-  Windows data protection. Plain RTSP is not encrypted on the network.
+  name, address and user name of each saved network camera are stored in your Windows user's registry and the
+  password is stored there encrypted with Windows data protection. Plain RTSP is not encrypted on the network.
 - **Phone camera (from 0.9.0, with the Tumon phone app for Android; not yet tried on a real phone).** Only if you choose it and press
   *Start*, Tumon connects to the phone address you typed and receives the phone's camera video. Nothing goes to a
   server of ours. The address is stored in your Windows user's registry and the pairing code is stored there
