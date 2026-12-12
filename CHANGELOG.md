@@ -7,6 +7,12 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-12
+
+Phone camera controls: a preview and screen choices on the phone, and the phone's camera controlled from Tumon.
+Installer: `Tumon-Setup-0.10.0.exe` (not code-signed); phone app `tumon-phone-0.10.0-test.apk` (test build). See
+[the release notes](docs/release-notes/v0.10.0.md).
+
 ### Added
 - **Phone app: preview and screen choices** (ADR 0008 phase 4, first step). While a laptop is connected the phone
   shows a preview of the camera and keeps the screen on while the app is open. Choosing the other camera now
@@ -556,7 +562,8 @@ it was built, including findings that were later corrected.
   `TeamTalk5.dll` (with the caveat that they do not prove camera-path support), and a "YUY2 first, modest
   resolution" working assumption.
 
-[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/khoirulabdulloh/tumon/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.1...v0.8.0
