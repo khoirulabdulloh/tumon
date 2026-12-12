@@ -1,6 +1,6 @@
 # Privacy
 
-*For Tumon 0.9.0, which sends nothing off the PC by itself (it can connect to a network camera you set up, and can check for updates if
+*For Tumon 0.9.1, which sends nothing off the PC by itself (it can connect to a network camera you set up, and can check for updates if
 you turn that on, both below). This page is updated before any version that
 sends data anywhere.*
 

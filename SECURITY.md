@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Tumon 0.9.0 is an early version. Only the latest version receives security fixes.
+Tumon 0.9.1 is an early version. Only the latest version receives security fixes.
 
 ## Reporting a vulnerability
 

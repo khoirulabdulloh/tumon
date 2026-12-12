@@ -7,6 +7,11 @@ All notable changes to Tumon are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-12
+
+Several network cameras saved by name, and clearer network camera errors. Installer: `Tumon-Setup-0.9.1.exe`
+(not code-signed). See [the release notes](docs/release-notes/v0.9.1.md).
+
 ### Added
 - **Saved network cameras.** Network camera settings keep several cameras by name (*Save as new*, *Delete*, and a
   *Saved cameras* list that fills in the address, user name and password). Each saved camera is its own entry in the
@@ -525,7 +530,8 @@ it was built, including findings that were later corrected.
   `TeamTalk5.dll` (with the caveat that they do not prove camera-path support), and a "YUY2 first, modest
   resolution" working assumption.
 
-[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/khoirulabdulloh/tumon/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/khoirulabdulloh/tumon/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/khoirulabdulloh/tumon/compare/v0.7.0...v0.7.1
