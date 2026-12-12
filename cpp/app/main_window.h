@@ -106,6 +106,10 @@ private:
     void OnFraming(const FramingReport& report);
     void SayPosition(const std::wstring& message, bool announce);  // empty: nothing to show
     void UpdatePositionHints();
+    // The phone's camera controls on the Video tab: rebuilt when the phone offers other ones, otherwise only the
+    // values change. Empty hides them.
+    void UpdatePhoneControls(const std::vector<PhoneControl>& controls);
+    void BuildPhoneControls(const std::vector<PhoneControl>& controls);
 
     bool PreviewWanted() const;
     Preview* VisiblePreview() const;
@@ -166,6 +170,10 @@ private:
     QCheckBox* positionKeep_ = nullptr;
     QLabel* positionText_ = nullptr;
     ULONGLONG quietUntil_ = 0;  // the camera going on and off for a position check is not announced
+    QWidget* phoneBox_ = nullptr;       // the phone's camera controls; hidden unless the phone sent some
+    QLabel* phoneHeading_ = nullptr;
+    QWidget* phoneControls_ = nullptr;  // made again whenever the phone offers other controls
+    std::vector<PhoneControl> phoneShown_;
     Preview* insetPreview_ = nullptr;
     QLabel* insetPreviewLabel_ = nullptr;
     QCheckBox* insetEnable_ = nullptr;

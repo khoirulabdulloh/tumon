@@ -50,9 +50,11 @@ bool SendAll(SOCKET s, const std::vector<uint8_t>& data) {
     return true;
 }
 
-// Accepts laptops one after another; the code is "123456".
+// Accepts laptops one after another; the code is "123456". `newest` is the newest protocol version it knows: 3 sends
+// camera controls and takes changes, 2 is an older phone app (it closes without a word on a newer hello).
 class PretendPhone {
 public:
+    explicit PretendPhone(uint8_t newest = 3) : newest_(newest) {}
     bool Start() {
         if (!certificate_.Create()) return false;
         listener_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -74,6 +76,9 @@ public:
     }
     uint16_t Port() const { return port_; }
     int Hellos() const { return hellos_; }
+    int LastVersion() const { return lastVersion_; }
+    // The last control change the laptop sent: id * 1000 + value, or -1.
+    int LastSet() const { return lastSet_; }
 
 private:
     void Serve() {
@@ -84,13 +89,30 @@ private:
             uint8_t hello[tumon::kPhoneHelloSize];
             if (tls.Handshake() && tls.Read(hello, sizeof(hello))) {
                 ++hellos_;
-                const bool right = memcmp(hello, "TUMONPH1", 8) == 0 && hello[8] == 2 && memcmp(hello + 10, "123456", 6) == 0;
+                const uint8_t version = hello[8];
+                lastVersion_ = version;
+                const bool known = memcmp(hello, "TUMONPH1", 8) == 0 && version >= 2 && version <= newest_;
+                const bool right = known && memcmp(hello + 10, "123456", 6) == 0;
                 std::vector<uint8_t> reply = {'T', 'U', 'M', 'O', 'N', 'P', 'H', '1', static_cast<uint8_t>(right ? 0 : 1), 0,
                                               0, tumon_test::kIpcmWidth, 0, tumon_test::kIpcmHeight};
-                if (tls.Write(reply) && right) {
+                if (known && tls.Write(reply) && right) {
                     bool ok = tls.Write(Packet(tumon::kPhoneConfig, 0, tumon_test::IpcmConfig()));
+                    if (ok && version >= 3) {
+                        ok = tls.Write(Packet(tumon::kPhoneControls, 0,
+                                              tumon::BuildPhoneControls({{tumon::PhoneControlId::Zoom, 100, 400, 100},
+                                                                         {tumon::PhoneControlId::Torch, 0, 1, 0}})));
+                    }
                     for (int number = 0; ok && !stop_; ++number) {
                         ok = tls.Write(Packet(tumon::kPhoneKeyFrame, number * 100000ull, tumon_test::IpcmKeyFrame(number)));
+                        fd_set readable;
+                        FD_ZERO(&readable);
+                        FD_SET(s, &readable);
+                        timeval none{0, 0};
+                        uint8_t change[tumon::kPhoneSetSize];
+                        if (ok && version >= 3 && select(0, &readable, nullptr, nullptr, &none) > 0) {
+                            ok = tls.Read(change, sizeof(change)) && change[0] == 1;
+                            if (ok) lastSet_ = change[1] * 1000 + ((change[2] << 24) | (change[3] << 16) | (change[4] << 8) | change[5]);
+                        }
                         Sleep(50);
                     }
                 }
@@ -106,6 +128,9 @@ private:
     std::thread thread_;
     std::atomic<bool> stop_{false};
     std::atomic<int> hellos_{0};
+    std::atomic<int> lastVersion_{0};
+    std::atomic<int> lastSet_{-1};
+    const uint8_t newest_;
 };
 
 // Waits for pictures or an error.
@@ -159,6 +184,39 @@ int main() {
         const ULONGLONG closing = GetTickCount64();
         source.Close();
         Check(GetTickCount64() - closing < 3000, "closes quickly");
+    }
+
+    std::printf("camera controls\n");
+    {
+        tumon::PhoneSource source;
+        Check(SUCCEEDED(source.Open(address, "123456")), "opens");
+        int pictures = 0;
+        Read(&source, 3, 10000, &pictures);
+        const auto controls = source.Controls();
+        Check(phone.LastVersion() == 3, "asks for protocol version 3");
+        Check(controls.size() == 2 && controls[0].id == tumon::PhoneControlId::Zoom && controls[0].maximum == 400,
+              "the phone's controls arrive");
+        const unsigned before = source.ControlsChange();
+        source.SetControl(tumon::PhoneControlId::Zoom, 250);
+        Check(source.ControlsChange() != before && source.Controls()[0].value == 250, "a change shows at once");
+        const ULONGLONG start = GetTickCount64();
+        while (phone.LastSet() != 2250 && GetTickCount64() - start < 3000) Read(&source, 1, 100, &pictures);
+        Check(phone.LastSet() == 2250, "the change reaches the phone");
+    }
+
+    std::printf("older phone app\n");
+    {
+        PretendPhone old(2);
+        Check(old.Start(), "older phone listens");
+        tumon::PhoneSource source;
+        Check(SUCCEEDED(source.Open("127.0.0.1:" + std::to_string(old.Port()), "123456")), "opens");
+        int pictures = 0;
+        const HRESULT hr = Read(&source, 3, 10000, &pictures);
+        Check(SUCCEEDED(hr) && pictures >= 3, "pictures arrive from an older phone app");
+        Check(old.LastVersion() == 2 && old.Hellos() == 2, "tried version 3, then 2");
+        Check(source.Controls().empty(), "no controls from an older phone app");
+        source.Close();
+        old.Stop();
     }
 
     std::printf("pairing\n");

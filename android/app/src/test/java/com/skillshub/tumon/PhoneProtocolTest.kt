@@ -27,6 +27,33 @@ class PhoneProtocolTest {
         assertNull(PhoneProtocol.codeFromHello(hello("48291x")))
         assertNull(PhoneProtocol.codeFromHello("GET / HTTP/1.1\r\n\r\n".toByteArray()))
         assertNull(PhoneProtocol.codeFromHello(ByteArray(3)))
+        assertEquals("482913", PhoneProtocol.codeFromHello(hello("482913", version = 3)))
+        assertEquals(3, PhoneProtocol.versionOfHello(hello("482913", version = 3)))
+        assertEquals(2, PhoneProtocol.versionOfHello(hello("482913")))
+        assertNull(PhoneProtocol.versionOfHello(hello("482913", version = 4)))
+    }
+
+    @Test
+    fun controlsLayoutMatchesTheLaptop() {
+        // The same layout as BuildPhoneControls in cpp/src/feeder/phone_protocol.cpp.
+        val payload = PhoneProtocol.controls(
+            listOf(PhoneProtocol.Control(PhoneProtocol.CONTROL_EXPOSURE, -12, 12, -3)),
+        )
+        val expected = byteArrayOf(
+            1, 6, -1, -1, -1, -12, 0, 0, 0, 12, -1, -1, -1, -3,
+        )
+        assertArrayEquals(expected, payload)
+        assertEquals(1, PhoneProtocol.controls(emptyList()).size)
+    }
+
+    @Test
+    fun setFromTumon() {
+        // The same bytes as BuildPhoneSet(PhoneControlId::Exposure, -2) in the laptop's tests.
+        val set = byteArrayOf(1, 6, -1, -1, -1, -2)
+        assertEquals(Pair(PhoneProtocol.CONTROL_EXPOSURE, -2), PhoneProtocol.parseSet(set))
+        assertEquals(Pair(2, 250), PhoneProtocol.parseSet(byteArrayOf(1, 2, 0, 0, 0, 250.toByte())))
+        assertNull(PhoneProtocol.parseSet(byteArrayOf(2, 6, 0, 0, 0, 0)))
+        assertNull(PhoneProtocol.parseSet(byteArrayOf(1, 6, 0, 0, 0)))
     }
 
     @Test

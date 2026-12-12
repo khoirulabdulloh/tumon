@@ -17,6 +17,13 @@ constexpr size_t kPhoneHelloSize = 16;
 constexpr size_t kPhoneReplySize = 14;
 constexpr size_t kPhonePacketHeaderSize = 13;
 constexpr uint32_t kPhoneMaxPacket = 4u << 20;  // one coded picture; more is a broken or hostile stream
+// Protocol versions: 3 adds the phone's camera controls; 2 is the same without them (phone apps of 0.9.x). Tumon asks
+// for 3 and, if the phone closes the connection without an answer (an older app), tries 2.
+constexpr uint8_t kPhoneVersion = 3;
+constexpr uint8_t kPhoneOldVersion = 2;
+constexpr size_t kPhoneSetSize = 6;          // one control change, laptop to phone (version 3)
+constexpr size_t kPhoneControlEntrySize = 13;
+constexpr size_t kPhoneMaxControls = 32;
 
 enum class PhoneReplyStatus : uint8_t {
     Ok = 0,
@@ -34,6 +41,28 @@ struct PhoneReply {
 // Flags of a packet.
 constexpr uint8_t kPhoneConfig = 1;    // H.264 parameter sets (SPS, PPS), Annex B
 constexpr uint8_t kPhoneKeyFrame = 2;  // a picture that can be decoded on its own
+constexpr uint8_t kPhoneControls = 4;  // not a picture: the phone's camera controls (version 3)
+
+// The phone's camera controls (version 3). Values are whole numbers in the range the phone gives.
+enum class PhoneControlId : uint8_t {
+    Camera = 1,        // 0 back, 1 front
+    Zoom = 2,          // percent: 100 is no zoom
+    Torch = 3,         // 0 off, 1 on
+    Autofocus = 4,     // 0 off (Focus applies), 1 on
+    Focus = 5,         // 0 far (infinity) to 100 the nearest the lens can focus
+    Exposure = 6,      // exposure compensation steps, 0 normal
+    WhiteBalance = 7,  // 0 automatic, 1 incandescent, 2 fluorescent, 3 daylight, 4 cloudy
+};
+
+struct PhoneControl {
+    PhoneControlId id = PhoneControlId::Camera;
+    int32_t minimum = 0;
+    int32_t maximum = 0;
+    int32_t value = 0;
+    bool operator==(const PhoneControl& o) const {
+        return id == o.id && minimum == o.minimum && maximum == o.maximum && value == o.value;
+    }
+};
 
 struct PhonePacket {
     uint8_t flags = 0;
@@ -56,7 +85,15 @@ std::string PhoneNameFromInstance(const std::string& instance);
 std::string FingerprintHex(const std::vector<uint8_t>& bytes);
 
 // What Tumon sends first. `code` must pass IsPhoneCode.
-std::vector<uint8_t> BuildPhoneHello(const std::string& code);
+std::vector<uint8_t> BuildPhoneHello(const std::string& code, uint8_t version = kPhoneVersion);
+
+// The payload of a kPhoneControls packet: a count, then per control its id, minimum, maximum and value. Controls with
+// an id this Tumon does not know are left out (a newer phone app); false for a broken list (nothing is changed then).
+bool ParsePhoneControls(const std::vector<uint8_t>& payload, std::vector<PhoneControl>* controls);
+std::vector<uint8_t> BuildPhoneControls(const std::vector<PhoneControl>& controls);  // for tests and the test phone
+
+// A control change, laptop to phone (version 3): kind 1 (set), the id, the value.
+std::vector<uint8_t> BuildPhoneSet(PhoneControlId id, int32_t value);
 
 // The phone's answer to the hello: kPhoneReplySize bytes. False if it is not a Tumon phone.
 bool ParsePhoneReply(const uint8_t* data, size_t size, PhoneReply* reply);

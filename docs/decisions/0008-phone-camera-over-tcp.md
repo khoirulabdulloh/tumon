@@ -72,8 +72,11 @@ Android APIs; a Rust core would add JNI and the NDK without taking work away.
    built (2026-12-12, on the phone only, no protocol change): a preview on the phone while sending, switching
    cameras without reconnecting, and screen choices (mirror the preview, rule-of-thirds grid, dim the screen).
    Mirror stays a preview choice: the encoder takes the camera's Surface directly, so mirroring what is sent would
-   need a GPU pass; Tumon's own *Mirror* effect does that on the laptop. Next: picture controls from Tumon (zoom,
-   focus, exposure, white balance, torch) in a new protocol version.
+   need a GPU pass; Tumon's own *Mirror* effect does that on the laptop. Second step built (2026-12-12): protocol
+   version 3 carries the camera's controls (camera, zoom, light, automatic and manual focus, exposure, white balance)
+   from the phone and changes from Tumon, shown under *Phone camera* on Tumon's Video tab. Both sides still speak
+   version 2 with a 0.9.x counterpart. Next: the phone's microphone (its own decision), warnings for low battery and
+   heat.
 5. Release the APK (GitHub first, then F-Droid or Google Play). iPhone stays a stretch goal.
 
 ## Consequences

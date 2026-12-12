@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "phone_protocol.h"
+
 namespace tumon {
 
 // Errors that need the user, as returned by PhoneSource::Update(). The feeder does not try again after these.
@@ -47,6 +49,12 @@ public:
     HRESULT Update(bool* changed);
     // The phone's certificate fingerprint (hex), once the phone has accepted the code; empty before.
     std::string Fingerprint() const;
+    // The phone's camera controls (protocol version 3) and a number that changes whenever they do. Empty before the
+    // phone sent them, and always with an older phone app.
+    std::vector<PhoneControl> Controls() const;
+    unsigned ControlsChange() const;
+    // Asks the phone to change a control. Sent soon on the connection's thread; ignored by an older phone app.
+    void SetControl(PhoneControlId id, int32_t value);
     // kWidth x kHeight YUY2, tightly packed. Empty until the first picture arrived.
     const std::vector<uint8_t>& Picture() const { return picture_; }
 

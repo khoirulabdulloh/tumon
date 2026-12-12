@@ -196,6 +196,20 @@ struct Strings {
     const wchar_t* statusNetworkLogin;
     const wchar_t* statusNetworkNotFound;
     const wchar_t* statusNetworkUnreachable;
+
+    // The phone's camera controls (Video tab, phone protocol version 3).
+    const wchar_t* phoneControlsHeading;
+    const wchar_t* phoneControlCamera;
+    const wchar_t* phoneCameraBack;
+    const wchar_t* phoneCameraFront;
+    const wchar_t* phoneControlZoom;
+    const wchar_t* phoneControlTorch;
+    const wchar_t* phoneControlAutofocus;
+    const wchar_t* phoneControlFocus;
+    const wchar_t* phoneControlExposure;
+    const wchar_t* phoneControlWhiteBalance;
+    // Automatic, incandescent, fluorescent, daylight, cloudy (PhoneControlId::WhiteBalance values).
+    const wchar_t* phoneWhiteBalances[5];
 };
 
 inline const Strings kEnglish = {
@@ -366,7 +380,7 @@ inline const Strings kEnglish = {
     L"Pairing &code (the six digits shown on the phone):",
     L"Over USB: turn on USB tethering on the phone and type the address the phone app shows, or run "
     L"adb forward tcp:47810 tcp:47810 and type 127.0.0.1. The code is stored encrypted for your Windows user. "
-    L"In this version the video between the phone and this PC is not encrypted: use it only on a network you trust.",
+    L"The video between the phone and this PC is encrypted (TLS).",
     L"Type the phone's address as the phone app shows it, for example 192.168.1.23 or 192.168.1.23:47810.",
     L"The code is the six digits shown in the Tumon phone app.",
     L"Connecting to the phone... If you have not yet, press Start in the Tumon app on the phone.",
@@ -414,6 +428,17 @@ inline const Strings kEnglish = {
     L"/stream1) in the camera's manual or app.",
     L"The network camera cannot be reached. Tumon will try again. Check that the camera is on, the address, and that "
     L"the camera is on the same network.",
+    L"Phone camera",
+    L"Phone ca&mera:",
+    L"Back camera",
+    L"Front camera",
+    L"&Zoom:",
+    L"&Light",
+    L"Automatic &focus",
+    L"Focus by &hand (far to near):",
+    L"E&xposure:",
+    L"&White balance:",
+    {L"Automatic", L"Light bulb", L"Fluorescent", L"Daylight", L"Cloudy"},
 };
 
 inline const Strings kIndonesian = {
@@ -584,7 +609,7 @@ inline const Strings kIndonesian = {
     L"&Kode pasangan (enam angka yang tampil di HP):",
     L"Lewat USB: nyalakan tethering USB di HP lalu ketik alamat yang tertera di aplikasi HP, atau jalankan "
     L"adb forward tcp:47810 tcp:47810 lalu ketik 127.0.0.1. Kode disimpan terenkripsi untuk pengguna Windows Anda. "
-    L"Di versi ini video antara HP dan PC ini belum dienkripsi: pakai hanya di jaringan yang Anda percaya.",
+    L"Video antara HP dan PC ini dienkripsi (TLS).",
     L"Ketik alamat HP seperti yang tertera di aplikasi HP, misalnya 192.168.1.23 atau 192.168.1.23:47810.",
     L"Kodenya adalah enam angka yang tampil di aplikasi Tumon di HP.",
     L"Menghubungi HP... Bila belum, tekan Mulai di aplikasi Tumon di HP.",
@@ -631,6 +656,17 @@ inline const Strings kIndonesian = {
     L"di buku panduan atau aplikasi kamera.",
     L"Kamera jaringan tidak dapat dihubungi. Tumon akan mencoba lagi. Periksa bahwa kamera menyala, alamatnya, dan "
     L"bahwa kamera ada di jaringan yang sama.",
+    L"Kamera HP",
+    L"&Kamera HP:",
+    L"Kamera belakang",
+    L"Kamera depan",
+    L"Pe&rbesar (zoom):",
+    L"&Lampu",
+    L"Fokus &otomatis",
+    L"Fokus manu&al (jauh ke dekat):",
+    L"Ek&sposur:",
+    L"Keseimbangan putih (&white balance):",
+    {L"Otomatis", L"Lampu pijar", L"Lampu neon", L"Siang hari", L"Berawan"},
 };
 
 }  // namespace tumon

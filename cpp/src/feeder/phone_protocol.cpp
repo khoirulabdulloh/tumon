@@ -7,7 +7,6 @@ namespace tumon {
 namespace {
 
 constexpr char kMagic[8] = {'T', 'U', 'M', 'O', 'N', 'P', 'H', '1'};
-constexpr uint8_t kVersion = 2;  // 2: inside TLS
 
 uint32_t Read32(const uint8_t* p) {
     return (static_cast<uint32_t>(p[0]) << 24) | (static_cast<uint32_t>(p[1]) << 16) | (static_cast<uint32_t>(p[2]) << 8) | p[3];
@@ -113,13 +112,64 @@ std::string FingerprintHex(const std::vector<uint8_t>& bytes) {
     return out;
 }
 
-std::vector<uint8_t> BuildPhoneHello(const std::string& code) {
+std::vector<uint8_t> BuildPhoneHello(const std::string& code, uint8_t version) {
     std::vector<uint8_t> hello(kPhoneHelloSize, 0);
     memcpy(hello.data(), kMagic, sizeof(kMagic));
-    hello[8] = kVersion;
+    hello[8] = version;
     hello[9] = static_cast<uint8_t>(kPhoneCodeLength);
     for (size_t i = 0; i < kPhoneCodeLength && i < code.size(); ++i) hello[10 + i] = static_cast<uint8_t>(code[i]);
     return hello;
+}
+
+namespace {
+
+void Put32(std::vector<uint8_t>* out, int32_t value) {
+    const uint32_t v = static_cast<uint32_t>(value);
+    for (int shift = 24; shift >= 0; shift -= 8) out->push_back(static_cast<uint8_t>(v >> shift));
+}
+
+}  // namespace
+
+bool ParsePhoneControls(const std::vector<uint8_t>& payload, std::vector<PhoneControl>* controls) {
+    if (payload.empty()) return false;
+    const size_t count = payload[0];
+    if (count > kPhoneMaxControls || payload.size() != 1 + count * kPhoneControlEntrySize) return false;
+    std::vector<PhoneControl> list;
+    for (size_t i = 0; i < count; ++i) {
+        const uint8_t* p = payload.data() + 1 + i * kPhoneControlEntrySize;
+        PhoneControl c;
+        const uint8_t id = p[0];
+        c.minimum = static_cast<int32_t>(Read32(p + 1));
+        c.maximum = static_cast<int32_t>(Read32(p + 5));
+        c.value = static_cast<int32_t>(Read32(p + 9));
+        if (c.minimum > c.maximum || c.value < c.minimum || c.value > c.maximum) return false;
+        if (id < static_cast<uint8_t>(PhoneControlId::Camera) || id > static_cast<uint8_t>(PhoneControlId::WhiteBalance)) continue;
+        c.id = static_cast<PhoneControlId>(id);
+        bool twice = false;
+        for (const PhoneControl& seen : list) twice = twice || seen.id == c.id;
+        if (twice) return false;
+        list.push_back(c);
+    }
+    controls->swap(list);
+    return true;
+}
+
+std::vector<uint8_t> BuildPhoneControls(const std::vector<PhoneControl>& controls) {
+    std::vector<uint8_t> out;
+    out.push_back(static_cast<uint8_t>(controls.size()));
+    for (const PhoneControl& c : controls) {
+        out.push_back(static_cast<uint8_t>(c.id));
+        Put32(&out, c.minimum);
+        Put32(&out, c.maximum);
+        Put32(&out, c.value);
+    }
+    return out;
+}
+
+std::vector<uint8_t> BuildPhoneSet(PhoneControlId id, int32_t value) {
+    std::vector<uint8_t> out = {1, static_cast<uint8_t>(id)};
+    Put32(&out, value);
+    return out;
 }
 
 bool ParsePhoneReply(const uint8_t* data, size_t size, PhoneReply* reply) {
@@ -170,6 +220,7 @@ bool PhonePacketReader::Next(PhonePacket* packet) {
 
 bool PhoneAccessUnits::Take(const PhonePacket& packet, std::vector<uint8_t>* unit) {
     if (packet.payload.empty()) return false;  // keep-alive
+    if (packet.flags & kPhoneControls) return false;  // not a picture
     if (packet.flags & kPhoneConfig) {
         config_ = packet.payload;
         return false;

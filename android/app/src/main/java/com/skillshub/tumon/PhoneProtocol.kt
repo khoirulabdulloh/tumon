@@ -4,7 +4,8 @@ import java.nio.ByteBuffer
 import java.security.SecureRandom
 
 /**
- * The wire format between this app and Tumon on the laptop, version 1 (docs/phone-protocol.md).
+ * The wire format between this app and Tumon on the laptop, version 3 (docs/phone-protocol.md); version 2, the same
+ * without camera controls, is still answered for Tumon 0.9.x.
  * No Android classes, so it is unit-tested on the JVM. The laptop side is cpp/src/feeder/phone_protocol.cpp.
  */
 object PhoneProtocol {
@@ -22,9 +23,26 @@ object PhoneProtocol {
 
     const val FLAG_CONFIG = 1
     const val FLAG_KEY_FRAME = 2
+    const val FLAG_CONTROLS = 4  // not a picture: the camera's controls (version 3)
+
+    const val SET_SIZE = 6
+    const val CONTROL_ENTRY_SIZE = 13
+
+    // Camera controls (version 3); the same as PhoneControlId in cpp/src/feeder/phone_protocol.h.
+    const val CONTROL_CAMERA = 1         // 0 back, 1 front
+    const val CONTROL_ZOOM = 2           // percent, 100 = no zoom
+    const val CONTROL_TORCH = 3          // 0 off, 1 on
+    const val CONTROL_AUTOFOCUS = 4      // 0 off (CONTROL_FOCUS applies), 1 on
+    const val CONTROL_FOCUS = 5          // 0 far (infinity) to 100 the nearest the lens can focus
+    const val CONTROL_EXPOSURE = 6       // exposure compensation steps, 0 normal
+    const val CONTROL_WHITE_BALANCE = 7  // 0 automatic, 1 incandescent, 2 fluorescent, 3 daylight, 4 cloudy
 
     private val MAGIC = "TUMONPH1".toByteArray(Charsets.US_ASCII)
-    const val VERSION = 2
+    const val VERSION = 3
+    const val OLD_VERSION = 2
+
+    /** One camera control as sent to the laptop. */
+    data class Control(val id: Int, val minimum: Int, val maximum: Int, val value: Int)
 
     /** A new six-digit code, from a secure random source. */
     fun newCode(random: SecureRandom = SecureRandom()): String =
@@ -32,13 +50,33 @@ object PhoneProtocol {
 
     fun isCode(code: String): Boolean = code.length == CODE_LENGTH && code.all { it in '0'..'9' }
 
-    /** The code the laptop gave in its hello, or null if the hello is not from Tumon protocol version 2 (inside TLS). */
+    /** The code the laptop gave in its hello, or null if the hello is not from Tumon protocol version 2 or 3 (inside TLS). */
     fun codeFromHello(hello: ByteArray): String? {
-        if (hello.size < HELLO_SIZE) return null
-        if (!hello.copyOfRange(0, 8).contentEquals(MAGIC)) return null
-        if (hello[8].toInt() != VERSION || hello[9].toInt() != CODE_LENGTH) return null
+        if (versionOfHello(hello) == null || hello[9].toInt() != CODE_LENGTH) return null
         val code = String(hello, 10, CODE_LENGTH, Charsets.US_ASCII)
         return if (isCode(code)) code else null
+    }
+
+    /** The protocol version the laptop asked for (2 or 3), or null if it is not a Tumon hello. */
+    fun versionOfHello(hello: ByteArray): Int? {
+        if (hello.size < HELLO_SIZE) return null
+        if (!hello.copyOfRange(0, 8).contentEquals(MAGIC)) return null
+        val version = hello[8].toInt()
+        return if (version == VERSION || version == OLD_VERSION) version else null
+    }
+
+    /** The payload of a FLAG_CONTROLS packet: a count, then per control its id, minimum, maximum and value. */
+    fun controls(list: List<Control>): ByteArray {
+        require(list.size <= 32)
+        val buffer = ByteBuffer.allocate(1 + list.size * CONTROL_ENTRY_SIZE).put(list.size.toByte())
+        for (c in list) buffer.put(c.id.toByte()).putInt(c.minimum).putInt(c.maximum).putInt(c.value)
+        return buffer.array()
+    }
+
+    /** A control change from the laptop (kind 1 = set): the id and the value, or null if it is not one. */
+    fun parseSet(message: ByteArray): Pair<Int, Int>? {
+        if (message.size != SET_SIZE || message[0].toInt() != 1) return null
+        return Pair(message[1].toInt() and 0xFF, ByteBuffer.wrap(message, 2, 4).int)
     }
 
     fun reply(status: Int, width: Int, height: Int): ByteArray =

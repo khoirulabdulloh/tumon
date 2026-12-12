@@ -81,7 +81,9 @@ class StreamService : Service() {
                     Thread { session.close() }.start()  // not on the camera's own thread, which closing waits for
                 },
                 onRestarted = { e.requestKeyFrame() },
+                onControls = { list -> session.sendControls(list) },
             ).also { it.open(e.surface) }
+            session.onSet = { id, value -> laptopSets(id, value) }
             holdLocks()
             StreamStatus.set(StreamStatus.State.SENDING, laptop = session.address)
             update(getString(R.string.notification_sending, session.address))
@@ -89,6 +91,18 @@ class StreamService : Service() {
         } catch (e: Exception) {
             StreamStatus.set(StreamStatus.State.PROBLEM, e.message ?: e.javaClass.simpleName)
             session.close()
+        }
+    }
+
+    /** A camera control changed from Tumon on the laptop (protocol version 3). */
+    private fun laptopSets(id: Int, value: Int) {
+        if (id == PhoneProtocol.CONTROL_CAMERA) {
+            if (value != 0 && value != 1) return
+            Prefs(this).frontCamera = value == 1  // the phone's screen shows the same choice
+            useCamera(value == 1)
+            StreamStatus.changed()
+        } else {
+            synchronized(this) { camera?.set(id, value) }
         }
     }
 

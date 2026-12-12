@@ -67,9 +67,53 @@ int main() {
     Check(PhoneNameFromInstance("_tumon-camera._tcp.local").empty(), "the type alone is not a phone");
 
     const std::vector<uint8_t> hello = BuildPhoneHello("482913");
-    Check(hello.size() == kPhoneHelloSize && memcmp(hello.data(), "TUMONPH1", 8) == 0 && hello[8] == 2 && hello[9] == 6 &&
+    Check(hello.size() == kPhoneHelloSize && memcmp(hello.data(), "TUMONPH1", 8) == 0 && hello[8] == 3 && hello[9] == 6 &&
               memcmp(hello.data() + 10, "482913", 6) == 0,
           "hello layout");
+    Check(BuildPhoneHello("482913", kPhoneOldVersion)[8] == 2, "hello for an older phone app");
+
+    // Camera controls (version 3).
+    {
+        const std::vector<PhoneControl> sent = {
+            {PhoneControlId::Camera, 0, 1, 1},
+            {PhoneControlId::Zoom, 100, 800, 250},
+            {PhoneControlId::Exposure, -12, 12, -3},
+        };
+        const std::vector<uint8_t> payload = BuildPhoneControls(sent);
+        Check(payload.size() == 1 + 3 * kPhoneControlEntrySize && payload[0] == 3, "controls layout");
+        std::vector<PhoneControl> got;
+        Check(ParsePhoneControls(payload, &got) && got == sent, "controls round trip, negative values too");
+
+        std::vector<uint8_t> unknown = payload;
+        unknown[1 + 2 * kPhoneControlEntrySize] = 99;  // the third control is one a newer phone app knows
+        Check(ParsePhoneControls(unknown, &got) && got.size() == 2, "unknown controls are left out");
+
+        std::vector<PhoneControl> keep = got;
+        std::vector<uint8_t> shorter(payload.begin(), payload.end() - 1);
+        Check(!ParsePhoneControls(shorter, &got) && got == keep, "a cut list is refused and changes nothing");
+        Check(!ParsePhoneControls({}, &got), "an empty payload is refused");
+        Check(ParsePhoneControls({0}, &got) && got.empty(), "no controls");
+        Check(!ParsePhoneControls(BuildPhoneControls({{PhoneControlId::Zoom, 100, 800, 900}}), &got),
+              "a value outside its range is refused");
+        Check(!ParsePhoneControls(BuildPhoneControls({{PhoneControlId::Zoom, 800, 100, 100}}), &got),
+              "a range upside down is refused");
+        Check(!ParsePhoneControls(BuildPhoneControls({{PhoneControlId::Torch, 0, 1, 0}, {PhoneControlId::Torch, 0, 1, 1}}),
+                                  &got),
+              "the same control twice is refused");
+        std::vector<uint8_t> many(1 + 33 * kPhoneControlEntrySize, 0);
+        many[0] = 33;
+        Check(!ParsePhoneControls(many, &got), "too many controls are refused");
+
+        const std::vector<uint8_t> set = BuildPhoneSet(PhoneControlId::Exposure, -2);
+        Check(set.size() == kPhoneSetSize && set[0] == 1 && set[1] == 6 && set[2] == 0xFF && set[5] == 0xFE, "set layout");
+
+        PhonePacket controls;
+        controls.flags = kPhoneControls;
+        controls.payload = payload;
+        PhoneAccessUnits units;
+        std::vector<uint8_t> unit;
+        Check(!units.Take(controls, &unit), "a controls packet is not given to the decoder");
+    }
 
     const uint8_t okReply[] = {'T', 'U', 'M', 'O', 'N', 'P', 'H', '1', 0, 0, 0x05, 0x00, 0x02, 0xD0};
     PhoneReply reply;

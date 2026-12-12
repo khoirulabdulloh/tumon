@@ -13,6 +13,15 @@ All notable changes to Tumon are listed here. The format follows
   switches at once instead of at the next connection. New choices under *This phone's screen*: mirror the preview
   (the phone's screen only), a rule-of-thirds grid, and dimming the screen while sending. The privacy note now says
   the video is encrypted (TLS, since 0.9.0). Built and checked in CI only; not yet tried on a real phone.
+- **Phone camera controls from Tumon** (phone protocol version 3). While the phone app is sending, Tumon's *Video* tab
+  shows *Phone camera*: back or front camera, zoom, light (torch), automatic focus or focus by hand, exposure and
+  white balance, as far as the phone's camera has them. Changes reach the phone at once and the phone's own choices
+  show in Tumon. Tumon still works with the phone app of 0.9.x (it falls back to version 2, without controls), and
+  the new phone app still works with Tumon 0.9.x. Checked with unit tests and the test phone in CI; not yet tried
+  with a real phone.
+
+### Changed
+- The phone camera settings no longer say that the video is unencrypted (it is encrypted with TLS since 0.9.0).
 
 ## [0.9.1] - 2026-12-12
 
