@@ -29,6 +29,17 @@ Installer: `Tumon-Setup-0.10.0.exe` (not code-signed); phone app `tumon-phone-0.
 ### Changed
 - The phone camera settings no longer say that the video is unencrypted (it is encrypted with TLS since 0.9.0).
 
+### Verified
+- CI builds 0.10.0 on Windows (all 18 CTest tests, among them the new phone controls and older-phone-app checks) and
+  builds the phone app with its unit tests. The workflows built `Tumon-Setup-0.10.0.exe` (SHA-256
+  `c30b2ce4211bf0e59caf55be301a493c8e3e49c49b2dbf1dba0db8c33e383f7d`) and `tumon-phone-0.10.0-test.apk` (SHA-256
+  `7cc29fbf84f2ca5253fa3e337073925e46fef5a9364d29fc1fd87fcd42855a3a`) on GitHub and attached them, with Qt's source
+  and the three FFmpeg source attachments, to the draft release.
+- `v0.10.0` published as a normal GitHub release (2026-12-13, on the maintainer's instruction), tag on `83d70f0`, the
+  merge commit of the release pull request. All six asset digests were checked before publishing, and GitHub's
+  "latest release" names `v0.10.0`. The maintainer had not reported a test of this installer or APK before
+  publishing; the phone features have not been tried with a real phone.
+
 ## [0.9.1] - 2026-12-12
 
 Several network cameras saved by name, and clearer network camera errors. Installer: `Tumon-Setup-0.9.1.exe`
